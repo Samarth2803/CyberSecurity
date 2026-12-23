@@ -1,0 +1,335 @@
+/* ==============================================================================
+   iOS 26 Liquid Glass Cybersecurity Design System - CYBERGLASS
+   ============================================================================== */
+
+:root {
+  --bg-core: #080D1B;
+  --bg-secondary: #111A2E;
+  
+  /* Liquid Glass Surfaces */
+  --glass-surface: rgba(255, 255, 255, 0.07);
+  --glass-surface-hover: rgba(255, 255, 255, 0.11);
+  --glass-surface-active: rgba(255, 255, 255, 0.15);
+  --glass-surface-solid: rgba(17, 26, 46, 0.88);
+  
+  /* Liquid Glass Borders */
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-light: rgba(255, 255, 255, 0.22);
+  --glass-border-focus: rgba(105, 200, 255, 0.5);
+  
+  /* Accents */
+  --accent-primary: #69C8FF;
+  --accent-primary-glow: rgba(105, 200, 255, 0.25);
+  --accent-secondary: #A78BFA;
+  --accent-secondary-glow: rgba(167, 139, 250, 0.25);
+  
+  /* Threat Severities */
+  --threat-critical: #FF4D67;
+  --threat-critical-bg: rgba(255, 77, 103, 0.18);
+  --threat-critical-border: rgba(255, 77, 103, 0.45);
+  
+  --threat-high: #FF7043;
+  --threat-high-bg: rgba(255, 112, 67, 0.18);
+  --threat-high-border: rgba(255, 112, 67, 0.45);
+  
+  --threat-medium: #FFCA65;
+  --threat-medium-bg: rgba(255, 202, 101, 0.18);
+  --threat-medium-border: rgba(255, 202, 101, 0.45);
+  
+  --threat-low: #4ADE80;
+  --threat-low-bg: rgba(74, 222, 128, 0.18);
+  --threat-low-border: rgba(74, 222, 128, 0.45);
+  
+  /* Typography */
+  --text-main: #F5F7FF;
+  --text-secondary: #9BAAC2;
+  --text-muted: #62728D;
+  
+  /* Glass Optics */
+  --glass-blur: blur(20px);
+  --glass-blur-deep: blur(32px);
+  --glass-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.45);
+  --glass-shadow-glow: 0 0 25px rgba(105, 200, 255, 0.15);
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-sm: 10px;
+}
+
+/* Global Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-core);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ambient Liquid Atmospheric Background Orbs */
+.liquid-ambient-container {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-ambient-orb-1 {
+  position: absolute;
+  top: -10%;
+  left: 15%;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(105, 200, 255, 0.12) 0%, rgba(105, 200, 255, 0) 70%);
+  filter: blur(60px);
+  animation: floatOrb 22s ease-in-out infinite alternate;
+}
+
+.liquid-ambient-orb-2 {
+  position: absolute;
+  bottom: 5%;
+  right: 5%;
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.14) 0%, rgba(167, 139, 250, 0) 70%);
+  filter: blur(80px);
+  animation: floatOrb 28s ease-in-out infinite alternate-reverse;
+}
+
+.liquid-ambient-orb-3 {
+  position: absolute;
+  top: 45%;
+  left: 45%;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 77, 103, 0.08) 0%, rgba(255, 77, 103, 0) 70%);
+  filter: blur(70px);
+}
+
+@keyframes floatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -50px) scale(1.08); }
+  100% { transform: translate(-30px, 30px) scale(0.96); }
+}
+
+/* Core Glass Panel */
+.glass-panel {
+  background: var(--glass-surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-interactive:hover {
+  background: var(--glass-surface-hover);
+  border-color: var(--glass-border-light);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.5), 0 0 20px rgba(105, 200, 255, 0.12);
+}
+
+/* Glass Solid Surface for readability in large data lists */
+.glass-surface-solid {
+  background: var(--glass-surface-solid);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Apple-style Glass Button */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  color: var(--text-main);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-btn:hover {
+  background: var(--glass-surface-hover);
+  border-color: var(--glass-border-light);
+  transform: translateY(-1px);
+}
+
+.glass-btn:active {
+  transform: scale(0.97);
+  background: var(--glass-surface-active);
+}
+
+.glass-btn-primary {
+  background: linear-gradient(135deg, rgba(105, 200, 255, 0.85) 0%, rgba(167, 139, 250, 0.85) 100%);
+  color: #080D1B;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 20px rgba(105, 200, 255, 0.35);
+}
+
+.glass-btn-primary:hover {
+  background: linear-gradient(135deg, rgba(105, 200, 255, 1) 0%, rgba(167, 139, 250, 1) 100%);
+  box-shadow: 0 6px 25px rgba(105, 200, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+/* Glass Inputs */
+.glass-input {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  color: var(--text-main);
+  padding: 10px 14px;
+  font-size: 0.875rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.glass-input:focus {
+  border-color: var(--accent-primary);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 3px rgba(105, 200, 255, 0.2);
+}
+
+.glass-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Glass Table */
+.glass-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.glass-table th {
+  padding: 14px 18px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--glass-border);
+  background: rgba(17, 26, 46, 0.6);
+}
+
+.glass-table td {
+  padding: 14px 18px;
+  font-size: 0.875rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  transition: background 0.15s ease;
+}
+
+.glass-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Glass Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+/* Responsive Media Queries */
+@media (max-width: 992px) {
+  .desktop-only {
+    display: none !important;
+  }
+}
+
+@media (min-width: 993px) {
+  .mobile-only {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Radar & High-Tech SOC Animations */
+@keyframes radarSweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+@keyframes radarPing {
+  0% { transform: scale(0.2); opacity: 0.95; }
+  70% { transform: scale(1.4); opacity: 0.1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes defconPulse {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(255, 77, 103, 0.25), inset 0 0 10px rgba(255, 77, 103, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(255, 77, 103, 0.55), inset 0 0 20px rgba(255, 77, 103, 0.3);
+  }
+}
+
+.radar-sweep-beam {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50%;
+  height: 2px;
+  transform-origin: 0% 0%;
+  background: linear-gradient(90deg, rgba(105, 200, 255, 0.95), rgba(105, 200, 255, 0));
+  animation: radarSweep 2.2s linear infinite;
+  box-shadow: 0 0 12px var(--accent-primary);
+}
+
+.radar-sweep-cone {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50%;
+  height: 50%;
+  transform-origin: 0% 0%;
+  background: conic-gradient(from 0deg, rgba(105, 200, 255, 0.35) 0deg, rgba(105, 200, 255, 0) 60deg);
+  animation: radarSweep 2.2s linear infinite;
+}
+

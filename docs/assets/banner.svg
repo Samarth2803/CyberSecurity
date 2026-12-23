@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="CYBERGLASS — Cyber Threat Detection and Security Log Analyzer">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060A16"/>
+      <stop offset="55%" stop-color="#0B1328"/>
+      <stop offset="100%" stop-color="#111A35"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#69C8FF"/>
+      <stop offset="55%" stop-color="#8FA8FF"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#69C8FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#69C8FF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#69C8FF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="orbCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#69C8FF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#69C8FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbAlert" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF4D67" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FF4D67" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="subtleGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="1200" height="340" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <!-- Base dark gradient & subtle grid -->
+    <rect width="1200" height="340" fill="url(#bgGrad)"/>
+    <rect width="1200" height="340" fill="url(#subtleGrid)"/>
+
+    <!-- Ambient glow orbs -->
+    <circle cx="240" cy="40" r="240" fill="url(#orbCyan)"/>
+    <circle cx="1010" cy="170" r="250" fill="url(#orbViolet)"/>
+    <circle cx="880" cy="310" r="180" fill="url(#orbAlert)"/>
+
+    <!-- Top accent strip -->
+    <rect x="0" y="0" width="1200" height="4" fill="url(#accentGrad)"/>
+
+    <!-- Right-side domain vector art: SOC radar + shield -->
+    <g transform="translate(995, 168)">
+      <!-- Concentric radar rings -->
+      <circle r="132" fill="none" stroke="#69C8FF" stroke-opacity="0.12" stroke-width="1"/>
+      <circle r="100" fill="none" stroke="#69C8FF" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 6"/>
+      <circle r="68" fill="none" stroke="#A78BFA" stroke-opacity="0.22" stroke-width="1"/>
+      <circle r="36" fill="none" stroke="#69C8FF" stroke-opacity="0.28" stroke-width="1"/>
+
+      <!-- Crosshairs -->
+      <line x1="-138" y1="0" x2="138" y2="0" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+      <line x1="0" y1="-138" x2="0" y2="138" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+
+      <!-- Radar sweep sector -->
+      <path d="M 0 0 L 94 -94 A 132 132 0 0 1 132 0 Z" fill="url(#sweepGrad)"/>
+      <line x1="0" y1="0" x2="94" y2="-94" stroke="#69C8FF" stroke-opacity="0.7" stroke-width="1.5"/>
+
+      <!-- Threat blips -->
+      <circle cx="72" cy="-38" r="10" fill="#FF4D67" fill-opacity="0.22"/>
+      <circle cx="72" cy="-38" r="4" fill="#FF4D67"/>
+      <circle cx="-54" cy="-62" r="7" fill="#FFCA65" fill-opacity="0.24"/>
+      <circle cx="-54" cy="-62" r="3" fill="#FFCA65"/>
+      <circle cx="-78" cy="48" r="6" fill="#4ADE80" fill-opacity="0.24"/>
+      <circle cx="-78" cy="48" r="2.8" fill="#4ADE80"/>
+      <circle cx="48" cy="76" r="6" fill="#69C8FF" fill-opacity="0.24"/>
+      <circle cx="48" cy="76" r="2.8" fill="#69C8FF"/>
+
+      <!-- Center shield emblem -->
+      <path d="M 0 -46 L 34 -32 L 34 -2 C 34 22 18 39 0 48 C -18 39 -34 22 -34 -2 L -34 -32 Z"
+            fill="url(#shieldFill)" stroke="url(#accentGrad)" stroke-width="2"/>
+      <path d="M -12 1 L -3 10 L 14 -9"
+            fill="none" stroke="#69C8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Status pill badge -->
+    <g transform="translate(56, 48)">
+      <rect width="234" height="28" rx="14" fill="#69C8FF" fill-opacity="0.12" stroke="#69C8FF" stroke-opacity="0.35" stroke-width="1"/>
+      <circle cx="16" cy="14" r="4" fill="#4ADE80"/>
+      <text x="28" y="18.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+            font-size="11.5" font-weight="600" letter-spacing="0.06em" fill="#BFE7FF">SOC LOG ANALYZER · v1.0.0</text>
+    </g>
+
+    <!-- Main project title -->
+    <text x="56" y="130"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="58" font-weight="800" letter-spacing="-0.02em" fill="url(#accentGrad)">CYBERGLASS</text>
+
+    <!-- Subtitle / tagline -->
+    <text x="56" y="166"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="21" font-weight="600" fill="#F5F7FF">Cyber Threat Detection &amp; Security Log Analyzer</text>
+
+    <!-- Concise description -->
+    <text x="56" y="196"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="14.5" font-weight="400" fill="#9BAAC2">Full-stack SOC platform with FastAPI, SQLAlchemy, React 18 &amp; sliding-window heuristic detection.</text>
+
+    <!-- 4 Real Verified KPI Metric Cards -->
+    <g transform="translate(56, 228)">
+      <!-- Card 1: API Endpoints -->
+      <rect x="0" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="18" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="26" font-weight="800" fill="#69C8FF">22</text>
+      <text x="18" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="12" font-weight="500" fill="#9BAAC2">REST API Endpoints</text>
+
+      <!-- Card 2: Detection Rules -->
+      <rect x="190" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="208" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="26" font-weight="800" fill="#A78BFA">4</text>
+      <text x="208" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="12" font-weight="500" fill="#9BAAC2">Heuristic Rules</text>
+
+      <!-- Card 3: DB Tables -->
+      <rect x="380" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="398" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="26" font-weight="800" fill="#4ADE80">6</text>
+      <text x="398" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="12" font-weight="500" fill="#9BAAC2">Database Tables</text>
+
+      <!-- Card 4: SOC Views -->
+      <rect x="570" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="588" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="26" font-weight="800" fill="#FFCA65">7</text>
+      <text x="588" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="12" font-weight="500" fill="#9BAAC2">SOC Dashboard Views</text>
+    </g>
+
+    <!-- Subtle outer border -->
+    <rect x="0.75" y="0.75" width="1198.5" height="338.5" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+  </g>
+</svg>

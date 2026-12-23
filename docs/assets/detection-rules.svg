@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="320" viewBox="0 0 1100 320" role="img" aria-label="CYBERGLASS Sliding-Window Detection Rules and Thresholds">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080D1B"/>
+      <stop offset="100%" stop-color="#111A2E"/>
+    </linearGradient>
+    <linearGradient id="barHigh" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF7043"/>
+      <stop offset="100%" stop-color="#FF4D67"/>
+    </linearGradient>
+    <linearGradient id="barMed" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFCA65"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="barLow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer card -->
+  <rect x="0" y="0" width="1100" height="320" rx="16" fill="url(#panelBg)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="18" font-weight="700" fill="#F5F7FF">Sliding-Window Detection Rules &amp; Default Time Windows</text>
+  <text x="36" y="64"
+        font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        font-size="11.5" fill="#9BAAC2">Source: CyberThreat-Detection/backend/app/services/threat_detector.py</text>
+
+  <!-- Column headers -->
+  <text x="36" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="11" font-weight="700" letter-spacing="0.06em" fill="#62728D">RULE</text>
+  <text x="340" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="11" font-weight="700" letter-spacing="0.06em" fill="#62728D">SEVERITY</text>
+  <text x="456" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="11" font-weight="700" letter-spacing="0.06em" fill="#62728D">TRIGGER THRESHOLD</text>
+  <text x="640" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="11" font-weight="700" letter-spacing="0.06em" fill="#62728D">SLIDING WINDOW (0 – 10 MIN SCALE)</text>
+  <line x1="36" y1="106" x2="1064" y2="106" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
+
+  <!-- Vertical scale guide lines (x=640 is 0m, x=1040 is 10m -> 40px per minute) -->
+  <line x1="640" y1="112" x2="640" y2="262" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+  <line x1="740" y1="112" x2="740" y2="262" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="840" y1="112" x2="840" y2="262" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="940" y1="112" x2="940" y2="262" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="1040" y1="112" x2="1040" y2="262" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+
+  <!-- Row 1: RULE-001 (5 min = 200px) -->
+  <g transform="translate(0, 114)">
+    <rect x="28" y="0" width="1044" height="32" rx="6" fill="#FFFFFF" fill-opacity="0.025"/>
+    <text x="36" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11.5" font-weight="700" fill="#69C8FF">RULE-001</text>
+    <text x="112" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="13" font-weight="600" fill="#F5F7FF">Brute-Force Login Attack</text>
+    <rect x="340" y="6" width="70" height="20" rx="10" fill="#FF7043" fill-opacity="0.18" stroke="#FF7043" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="375" y="20" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="10.5" font-weight="700" fill="#FF8C66">HIGH</text>
+    <text x="456" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="12" fill="#E2E8F0">&gt;= 5 failed logins</text>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.06"/>
+    <rect x="640" y="8" width="200" height="16" rx="8" fill="url(#barHigh)"/>
+    <text x="850" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11" font-weight="700" fill="#FF8C66">5 min</text>
+  </g>
+
+  <!-- Row 2: RULE-002 (10 min = 400px) -->
+  <g transform="translate(0, 152)">
+    <rect x="28" y="0" width="1044" height="32" rx="6" fill="#FFFFFF" fill-opacity="0.0"/>
+    <text x="36" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11.5" font-weight="700" fill="#69C8FF">RULE-002</text>
+    <text x="112" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="13" font-weight="600" fill="#F5F7FF">Credential Stuffing / Multi-User</text>
+    <rect x="340" y="6" width="70" height="20" rx="10" fill="#FFCA65" fill-opacity="0.18" stroke="#FFCA65" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="375" y="20" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="10.5" font-weight="700" fill="#FFCA65">MEDIUM</text>
+    <text x="456" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="12" fill="#E2E8F0">&gt;= 3 distinct users</text>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.06"/>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="url(#barMed)"/>
+    <text x="1030" y="20" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11" font-weight="700" fill="#080D1B">10 min</text>
+  </g>
+
+  <!-- Row 3: RULE-003 (10 min = 400px) -->
+  <g transform="translate(0, 190)">
+    <rect x="28" y="0" width="1044" height="32" rx="6" fill="#FFFFFF" fill-opacity="0.025"/>
+    <text x="36" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11.5" font-weight="700" fill="#69C8FF">RULE-003</text>
+    <text x="112" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="13" font-weight="600" fill="#F5F7FF">Repeated Failed Logins</text>
+    <rect x="340" y="6" width="70" height="20" rx="10" fill="#FFCA65" fill-opacity="0.18" stroke="#FFCA65" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="375" y="20" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="10.5" font-weight="700" fill="#FFCA65">MEDIUM</text>
+    <text x="456" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="12" fill="#E2E8F0">3–4 failed logins</text>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.06"/>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="url(#barMed)"/>
+    <text x="1030" y="20" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11" font-weight="700" fill="#080D1B">10 min</text>
+  </g>
+
+  <!-- Row 4: RULE-004 (1 min = 40px) -->
+  <g transform="translate(0, 228)">
+    <rect x="28" y="0" width="1044" height="32" rx="6" fill="#FFFFFF" fill-opacity="0.0"/>
+    <text x="36" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11.5" font-weight="700" fill="#69C8FF">RULE-004</text>
+    <text x="112" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="13" font-weight="600" fill="#F5F7FF">High Request Rate Anomaly</text>
+    <rect x="340" y="6" width="70" height="20" rx="10" fill="#4ADE80" fill-opacity="0.18" stroke="#4ADE80" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="375" y="20" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="10.5" font-weight="700" fill="#4ADE80">LOW</text>
+    <text x="456" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="12" fill="#E2E8F0">&gt; 15 events</text>
+    <rect x="640" y="8" width="400" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.06"/>
+    <rect x="640" y="8" width="40" height="16" rx="8" fill="url(#barLow)"/>
+    <text x="690" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11" font-weight="700" fill="#4ADE80">1 min (60s)</text>
+  </g>
+
+  <!-- Axis labels -->
+  <text x="640" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#62728D">0m</text>
+  <text x="740" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#62728D">2.5m</text>
+  <text x="840" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#62728D">5m</text>
+  <text x="940" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#62728D">7.5m</text>
+  <text x="1040" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#62728D">10m</text>
+
+  <!-- Footer caption -->
+  <line x1="36" y1="288" x2="1064" y2="288" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+  <text x="36" y="306" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        font-size="10.5" fill="#9BAAC2">Alert deduplication: (ip_address, threat_type, YYYY-MM-DD HH)  ·  RULE-003 skipped when RULE-001 fires for the same IP</text>
+  <text x="1064" y="306" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        font-size="10.5" fill="#69C8FF">Max Upload: 15 MB (.txt, .log, .csv)</text>
+</svg>

@@ -26,6 +26,21 @@ export const GlassStatCard = ({
         border: '1px solid var(--glass-border)',
       }}
     >
+      {/* Top Accent Hairline */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: '16px',
+          right: '16px',
+          height: '2px',
+          borderRadius: '0 0 2px 2px',
+          background: `linear-gradient(90deg, transparent, ${accentColor}, transparent)`,
+          opacity: 0.65,
+          pointerEvents: 'none',
+        }}
+      />
+
       {/* Top Header: Title & Icon */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -41,6 +56,7 @@ export const GlassStatCard = ({
             {title}
           </span>
           <div
+            className="tabular-nums"
             style={{
               fontSize: '2.25rem',
               fontWeight: '700',

@@ -62,7 +62,7 @@
         <li><strong>Security posture banner</strong>: dynamic DEFCON indicator reflecting active high- or medium-severity alerts.</li>
         <li><strong>Interactive Recharts visualizations</strong>: area chart for failed vs. successful login activity over time and donut chart for threat distribution.</li>
         <li><strong>Top suspicious IPs</strong>: aggregates failure counts, targeted accounts, and associated threat types with deep links to Investigations.</li>
-        <li><strong>Liquid Glass UI</strong>: 13 reusable glassmorphic components styled via <code>liquidGlass.css</code> across 7 views with desktop sidebar and mobile floating tab bar.</li>
+        <li><strong>Liquid Glass UI</strong>: 14 reusable glassmorphic components (incl. <code>Ctrl+K</code> Command Palette) styled via <code>liquidGlass.css</code> across 7 views with Midnight Glass / Deep Aurora Violet themes.</li>
         <li><strong>Infrastructure telemetry</strong>: live database dialect, connectivity, and row-count diagnostics inside Settings.</li>
       </ul>
     </td>
@@ -97,7 +97,7 @@
 flowchart LR
     Analyst["SOC Analyst<br/>Browser"]
     subgraph Frontend["Frontend — React 18 + Vite 6 (Port 5173)"]
-        UI["7 SOC Views &amp; 13 Glass Components<br/>Recharts · React Router"]
+        UI["7 SOC Views &amp; 14 Glass Components<br/>Recharts · React Router"]
         API["Axios Client<br/>api.js + JWT Interceptor"]
     end
 
@@ -155,7 +155,7 @@ flowchart LR
 | Detection rules | **4** | `RULE-001`–`RULE-004` in `services/threat_detector.py` |
 | Relational database tables | **6** | `users`, `log_files`, `security_logs`, `alerts`, `alert_notes`, `audit_logs` |
 | Frontend pages (routes) | **7** | `frontend/src/pages/*.jsx` |
-| Reusable UI components | **13** | `frontend/src/components/*.jsx` |
+| Reusable UI components | **14** | `frontend/src/components/*.jsx` (incl. `CommandPalette.jsx`) |
 | Unit tests | **9 (9 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py` |
 | Sample CSV dataset rows | **11 events** | `sample_logs/sample_attacks.csv` (12 lines incl. header) |
 | Max log upload size | **15 MB** | `MAX_FILE_SIZE` in `services/log_parser.py` |
@@ -206,7 +206,7 @@ CyberSecurity/
     │   └── schema.sql                   # PostgreSQL DDL schema + indexes
     ├── frontend/
     │   ├── src/
-    │   │   ├── components/              # 13 reusable glass UI components
+    │   │   ├── components/              # 14 reusable glass UI components + Command Palette
     │   │   ├── context/                 # AuthContext, ToastContext
     │   │   ├── layouts/                 # MainLayout (sidebar, navbar, floating tab bar)
     │   │   ├── pages/                   # 7 views: Overview, SecurityLogs, ThreatDetection,
@@ -307,9 +307,8 @@ Derived solely from [`CyberThreat-Detection/backend/.env.example`](CyberThreat-D
 | `BACKEND_HOST` | FastAPI bind host | `127.0.0.1` |
 | `BACKEND_PORT` | FastAPI bind port | `8000` |
 
-**Frontend optional variables** (read by Vite via `import.meta.env`):
-- `VITE_API_URL` — used by [`api.js`](CyberThreat-Detection/frontend/src/services/api.js) (defaults to `http://127.0.0.1:8000`).
-- `VITE_API_BASE_URL` — currently read by [`Settings.jsx`](CyberThreat-Detection/frontend/src/pages/Settings.jsx) (defaults to `http://127.0.0.1:8000`); set both if overriding the backend origin.
+**Frontend optional variable** (read by Vite via `import.meta.env`):
+- `VITE_API_URL` — unified backend origin used by [`api.js`](CyberThreat-Detection/frontend/src/services/api.js) (defaults to `http://127.0.0.1:8000`).
 
 ---
 

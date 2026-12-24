@@ -47,6 +47,7 @@ export const Overview = () => {
   const [activityData, setActivityData] = useState([]);
   const [threatDistribution, setThreatDistribution] = useState([]);
   const [recentEvents, setRecentEvents] = useState([]);
+  const [resolvedCount, setResolvedCount] = useState(0);
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [newNote, setNewNote] = useState('');
@@ -59,14 +60,16 @@ export const Overview = () => {
   const loadOverviewTelemetry = async () => {
     try {
       setLoading(true);
-      const [actRes, threatRes, eventsRes] = await Promise.all([
+      const [actRes, threatRes, eventsRes, resolvedRes] = await Promise.all([
         api.getLoginActivity(),
         api.getThreatDistribution(),
-        api.getSecurityLogs({ limit: 6 })
+        api.getSecurityLogs({ limit: 6 }),
+        api.getAlerts({ status: 'RESOLVED', limit: 500 })
       ]);
       setActivityData(actRes.data || []);
       setThreatDistribution(threatRes.data || []);
       setRecentEvents(eventsRes.data || []);
+      setResolvedCount((resolvedRes.data || []).length);
     } catch (err) {
       console.error('Failed to load dashboard telemetry:', err);
     } finally {
@@ -90,6 +93,7 @@ export const Overview = () => {
       const res = await api.updateAlertStatus(selectedAlert.id, status);
       setSelectedAlert(res.data);
       refreshSummary();
+      loadOverviewTelemetry();
     } catch (err) {
       console.error('Failed to update alert status:', err);
     }
@@ -354,15 +358,11 @@ export const Overview = () => {
 
         <GlassStatCard
           title="Resolved Alerts"
-          value={
-            summary.total_alerts > 0
-              ? summary.total_alerts - (summary.recent_alerts?.filter(a => a.status === 'OPEN').length || 0)
-              : 0
-          }
+          value={resolvedCount}
           icon={CheckCircle2}
           accentColor="var(--threat-low)"
           trend={{ value: 'Mitigated', isPositive: true, label: 'Remediated incidents' }}
-          subtitle="Analyst closed events"
+          subtitle="Verified closed alerts"
           onClick={() => navigate('/alerts')}
         />
       </div>

@@ -62,6 +62,11 @@ export const api = {
   getAlertsReport: (params) => apiClient.get('/reports/alerts', { params }),
   getEventsReport: (params) => apiClient.get('/reports/events', { params }),
   
+  // Settings
+  getConfig: () => apiClient.get('/settings/config'),
+  updateConfig: (payload) => apiClient.post('/settings/config', payload),
+  getSystemStatus: () => apiClient.get('/settings/status'),
+
   // Direct CSV Export URLs
   getAlertsExportUrl: (params = {}) => {
     const query = new URLSearchParams({ format: 'csv', ...params }).toString();

@@ -96,17 +96,17 @@ export const GlassSidebar = ({ alertCounts = {} }) => {
             >
               CYBER<span style={{ color: 'var(--accent-primary)' }}>GLASS</span>
             </div>
-            <div
-              style={{
-                fontSize: '0.675rem',
-                color: 'var(--text-secondary)',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                fontWeight: '600'
-              }}
-            >
-              iOS 26 SOC Defense
-            </div>
+              <div
+                style={{
+                  fontSize: '0.675rem',
+                  color: 'var(--text-secondary)',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  fontWeight: '600'
+                }}
+              >
+                SOC Defense Platform
+              </div>
           </div>
         </div>
 
@@ -203,6 +203,7 @@ export const GlassSidebar = ({ alertCounts = {} }) => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
+              className="pulse-dot"
               style={{
                 width: '8px',
                 height: '8px',
@@ -228,9 +229,9 @@ export const GlassSidebar = ({ alertCounts = {} }) => {
             ACTIVE
           </span>
         </div>
-        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-          Protection Window: 300s<br />
-          Threat Rules: Real-time Online
+        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          Heuristic Rules: 4 Active<br />
+          High Priority: {alertCounts.high_severity || 0} Alerts
         </div>
       </div>
     </aside>

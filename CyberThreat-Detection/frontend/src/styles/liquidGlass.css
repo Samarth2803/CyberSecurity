@@ -53,6 +53,30 @@
   --radius-lg: 20px;
   --radius-xl: 26px;
   --radius-sm: 10px;
+  --grid-line: rgba(105, 200, 255, 0.035);
+}
+
+/* Deep Aurora Violet Theme */
+[data-theme="aurora"] {
+  --bg-core: #090614;
+  --bg-secondary: #150E2A;
+
+  --glass-surface: rgba(167, 139, 250, 0.07);
+  --glass-surface-hover: rgba(167, 139, 250, 0.12);
+  --glass-surface-active: rgba(167, 139, 250, 0.18);
+  --glass-surface-solid: rgba(21, 14, 42, 0.9);
+
+  --glass-border: rgba(196, 181, 253, 0.16);
+  --glass-border-light: rgba(196, 181, 253, 0.28);
+  --glass-border-focus: rgba(192, 132, 252, 0.6);
+
+  --accent-primary: #C084FC;
+  --accent-primary-glow: rgba(192, 132, 252, 0.28);
+  --accent-secondary: #38BDF8;
+  --accent-secondary-glow: rgba(56, 189, 248, 0.25);
+
+  --glass-shadow-glow: 0 0 28px rgba(192, 132, 252, 0.18);
+  --grid-line: rgba(192, 132, 252, 0.045);
 }
 
 /* Global Reset */
@@ -115,6 +139,121 @@ body {
   filter: blur(70px);
 }
 
+.liquid-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.page-transition {
+  animation: pageFadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.18);
+  }
+}
+
+.pulse-dot {
+  animation: statusPulse 2.2s ease-in-out infinite;
+}
+
+.kbd-chip {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  padding: 2px 6px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Command Palette */
+.command-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  animation: commandBackdropIn 0.16s ease-out;
+}
+
+.command-modal {
+  width: min(600px, calc(100vw - 32px));
+  background: rgba(14, 21, 39, 0.94);
+  backdrop-filter: var(--glass-blur-deep);
+  -webkit-backdrop-filter: var(--glass-blur-deep);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 22px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), var(--glass-shadow-glow);
+  overflow: hidden;
+  animation: pageFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.command-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.command-item:hover,
+.command-item-active {
+  background: rgba(105, 200, 255, 0.14);
+  border-color: var(--glass-border-focus);
+}
+
+@keyframes commandBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes floatOrb {
   0% { transform: translate(0, 0) scale(1); }
   50% { transform: translate(40px, -50px) scale(1.08); }
@@ -128,7 +267,7 @@ body {
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

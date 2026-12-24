@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   Settings as SettingsIcon,
   User,
@@ -21,6 +22,7 @@ import api from '../services/api';
 export const Settings = () => {
   const { user } = useAuth();
   const { success, error } = useToast();
+  const { theme = 'midnight', setTheme } = useOutletContext() || {};
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -32,7 +34,6 @@ export const Settings = () => {
   const [bfWindowMinutes, setBfWindowMinutes] = useState(5);
   const [csUsers, setCsUsers] = useState(3);
   const [csWindowMinutes, setCsWindowMinutes] = useState(10);
-  const [themePreference, setThemePreference] = useState('midnight');
 
   useEffect(() => {
     loadSettings();
@@ -42,17 +43,18 @@ export const Settings = () => {
     try {
       setLoading(true);
       const [cfgRes, statRes] = await Promise.all([
-        api.checkHealth().then(() => fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'}/settings/config`).then(r => r.json())),
-        fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'}/settings/status`).then(r => r.json())
+        api.getConfig(),
+        api.getSystemStatus()
       ]);
-      setConfig(cfgRes);
-      setSystemStatus(statRes);
+      const cfgData = cfgRes.data;
+      setConfig(cfgData);
+      setSystemStatus(statRes.data);
 
-      if (cfgRes?.thresholds) {
-        setBfThreshold(cfgRes.thresholds.brute_force_threshold || 5);
-        setBfWindowMinutes(cfgRes.thresholds.brute_force_window_minutes || 5);
-        setCsUsers(cfgRes.thresholds.credential_stuffing_users || 3);
-        setCsWindowMinutes(cfgRes.thresholds.credential_stuffing_window_minutes || 10);
+      if (cfgData?.thresholds) {
+        setBfThreshold(cfgData.thresholds.brute_force_threshold || 5);
+        setBfWindowMinutes(cfgData.thresholds.brute_force_window_minutes || 5);
+        setCsUsers(cfgData.thresholds.credential_stuffing_users || 3);
+        setCsWindowMinutes(cfgData.thresholds.credential_stuffing_window_minutes || 10);
       }
     } catch (err) {
       error('Failed to load system settings from backend.');
@@ -65,17 +67,12 @@ export const Settings = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'}/settings/config`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brute_force_threshold: Number(bfThreshold),
-          brute_force_window_minutes: Number(bfWindowMinutes),
-          credential_stuffing_users: Number(csUsers),
-          credential_stuffing_window_minutes: Number(csWindowMinutes)
-        })
+      await api.updateConfig({
+        brute_force_threshold: Number(bfThreshold),
+        brute_force_window_minutes: Number(bfWindowMinutes),
+        credential_stuffing_users: Number(csUsers),
+        credential_stuffing_window_minutes: Number(csWindowMinutes)
       });
-      const data = await response.json();
       success('SOC Detection thresholds updated and active on backend.');
       loadSettings();
     } catch (err) {
@@ -281,32 +278,38 @@ export const Settings = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <button
                   type="button"
-                  onClick={() => setThemePreference('midnight')}
+                  onClick={() => {
+                    if (setTheme) setTheme('midnight');
+                    success('Switched to Midnight Glass theme.');
+                  }}
                   style={{
                     padding: '10px',
                     borderRadius: '12px',
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    background: themePreference === 'midnight' ? 'rgba(105, 200, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-                    border: themePreference === 'midnight' ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
-                    color: themePreference === 'midnight' ? 'var(--accent-primary)' : 'var(--text-secondary)'
+                    background: theme === 'midnight' ? 'rgba(105, 200, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                    border: theme === 'midnight' ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
+                    color: theme === 'midnight' ? 'var(--accent-primary)' : 'var(--text-secondary)'
                   }}
                 >
-                  iOS 26 Midnight Glass
+                  Midnight Glass
                 </button>
                 <button
                   type="button"
-                  onClick={() => setThemePreference('aurora')}
+                  onClick={() => {
+                    if (setTheme) setTheme('aurora');
+                    success('Switched to Deep Aurora Violet theme.');
+                  }}
                   style={{
                     padding: '10px',
                     borderRadius: '12px',
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    background: themePreference === 'aurora' ? 'rgba(167, 139, 250, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-                    border: themePreference === 'aurora' ? '1px solid var(--accent-secondary)' : '1px solid var(--glass-border)',
-                    color: themePreference === 'aurora' ? 'var(--accent-secondary)' : 'var(--text-secondary)'
+                    background: theme === 'aurora' ? 'rgba(192, 132, 252, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                    border: theme === 'aurora' ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
+                    color: theme === 'aurora' ? 'var(--accent-primary)' : 'var(--text-secondary)'
                   }}
                 >
                   Deep Aurora Violet

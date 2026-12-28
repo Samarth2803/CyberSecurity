@@ -59,16 +59,22 @@ export const Reports = () => {
     }
   };
 
-  const handleExportAlertsCsv = () => {
-    const url = api.getAlertsExportUrl();
-    window.open(url, '_blank');
-    success('Alerts CSV report download initiated.');
+  const handleExportAlertsCsv = async () => {
+    try {
+      await api.downloadAlertsCsv();
+      success('Alerts CSV report download initiated.');
+    } catch {
+      error('Failed to export alerts CSV report.');
+    }
   };
 
-  const handleExportEventsCsv = () => {
-    const url = api.getEventsExportUrl();
-    window.open(url, '_blank');
-    success('Security Events CSV report download initiated.');
+  const handleExportEventsCsv = async () => {
+    try {
+      await api.downloadEventsCsv();
+      success('Security Events CSV report download initiated.');
+    } catch {
+      error('Failed to export security events CSV report.');
+    }
   };
 
   if (loading) {

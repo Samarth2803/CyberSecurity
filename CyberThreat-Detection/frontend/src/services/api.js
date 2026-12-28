@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -18,6 +18,36 @@ apiClient.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+// Response interceptor to notify app when a protected session expires (401)
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register');
+    if (status === 401 && !isAuthAttempt) {
+      localStorage.removeItem('soc_token');
+      window.dispatchEvent(new Event('cyberglass:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
+
+const triggerBlobDownload = async (endpoint, params, fallbackFilename) => {
+  const response = await apiClient.get(endpoint, {
+    params: { format: 'csv', ...params },
+    responseType: 'blob',
+  });
+  const blobUrl = URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = fallbackFilename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(blobUrl);
+};
 
 export const api = {
   // Health
@@ -64,7 +94,11 @@ export const api = {
   // Reports
   getAlertsReport: (params) => apiClient.get('/reports/alerts', { params }),
   getEventsReport: (params) => apiClient.get('/reports/events', { params }),
-  
+  downloadAlertsCsv: (params = {}) =>
+    triggerBlobDownload('/reports/alerts', params, 'security_alerts_report.csv'),
+  downloadEventsCsv: (params = {}) =>
+    triggerBlobDownload('/reports/events', params, 'security_events_report.csv'),
+
   // Settings & Audit Trail
   getConfig: () => apiClient.get('/settings/config'),
   updateConfig: (payload) => apiClient.post('/settings/config', payload),
@@ -77,16 +111,6 @@ export const api = {
     apiClient.post('/blocklist', { ip_address: ipAddress, reason }),
   unblockIP: (ipAddress) =>
     apiClient.delete(`/blocklist/${encodeURIComponent(ipAddress)}`),
-
-  // Direct CSV Export URLs
-  getAlertsExportUrl: (params = {}) => {
-    const query = new URLSearchParams({ format: 'csv', ...params }).toString();
-    return `${API_BASE_URL}/reports/alerts?${query}`;
-  },
-  getEventsExportUrl: (params = {}) => {
-    const query = new URLSearchParams({ format: 'csv', ...params }).toString();
-    return `${API_BASE_URL}/reports/events?${query}`;
-  },
 };
 
 export default api;

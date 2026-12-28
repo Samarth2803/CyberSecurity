@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 from backend.app.database import Base, get_db
 from backend.app.main import app
 from backend.app.models import SecurityLog, Alert, LogFile, User
+from backend.app.auth import hash_password
 from backend.app.services.threat_detector import ThreatDetector
 
 
@@ -42,11 +43,6 @@ def client():
     TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     Base.metadata.create_all(bind=engine)
 
-    db = TestingSessionLocal()
-    db.add(User(name="Test Analyst", email="analyst@soc.local", password_hash="x", role="analyst"))
-    db.commit()
-    db.close()
-
     def override_get_db():
         session = TestingSessionLocal()
         try:
@@ -56,7 +52,27 @@ def client():
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as tc:
-        yield tc, TestingSessionLocal
+        # Register initial admin account through the real auth endpoint
+        reg = tc.post(
+            "/auth/register",
+            json={
+                "name": "Test Admin",
+                "email": "admin@example.com",
+                "password": "StrongTestPassword!1",
+            },
+        )
+        assert reg.status_code == 201
+        assert reg.json()["role"] == "admin"
+
+        login = tc.post(
+            "/auth/login",
+            json={"email": "admin@example.com", "password": "StrongTestPassword!1"},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        auth_headers = {"Authorization": f"Bearer {token}"}
+
+        yield tc, TestingSessionLocal, auth_headers
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
 
@@ -100,10 +116,51 @@ def test_risk_score_bounds_and_block_bonus():
     assert capped == 100
 
 
+def test_auth_required_on_protected_routes_and_role_safety(client):
+    tc, _, headers = client
+    # Public health endpoints stay accessible
+    assert tc.get("/").status_code == 200
+    assert tc.get("/health").status_code == 200
+
+    # Protected routes strictly reject unauthenticated requests
+    for path in [
+        "/auth/me",
+        "/dashboard/summary",
+        "/logs",
+        "/alerts",
+        "/detection/results",
+        "/reports/alerts",
+        "/settings/config",
+        "/settings/audit",
+        "/blocklist",
+    ]:
+        assert tc.get(path).status_code == 401, f"Expected 401 on {path}"
+
+    # Subsequent public registration cannot self-assign admin role
+    reg2 = tc.post(
+        "/auth/register",
+        json={
+            "name": "Second Analyst",
+            "email": "second@example.com",
+            "password": "StrongTestPassword!2",
+            "role": "admin",
+        },
+    )
+    assert reg2.status_code == 201
+    assert reg2.json()["role"] == "analyst"
+
+    # Security headers are present on responses
+    me = tc.get("/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.headers.get("x-content-type-options") == "nosniff"
+    assert me.headers.get("x-frame-options") == "DENY"
+
+
 def test_config_persistence_and_dynamic_rules(client):
-    tc, _ = client
+    tc, _, headers = client
     res = tc.post(
         "/settings/config",
+        headers=headers,
         json={
             "brute_force_threshold": 7,
             "brute_force_window_minutes": 8,
@@ -116,7 +173,7 @@ def test_config_persistence_and_dynamic_rules(client):
     assert res.status_code == 200
     assert res.json()["persisted"] is True
 
-    det = tc.get("/detection/results").json()
+    det = tc.get("/detection/results", headers=headers).json()
     assert det["thresholds"]["brute_force_threshold"] == 7
     assert det["thresholds"]["high_rate_threshold"] == 25
     assert "7 or more" in det["rules"][0]["condition"]
@@ -124,26 +181,26 @@ def test_config_persistence_and_dynamic_rules(client):
 
 
 def test_blocklist_lifecycle_and_validation(client):
-    tc, _ = client
-    bad = tc.post("/blocklist", json={"ip_address": "not-an-ip", "reason": "bad"})
+    tc, _, headers = client
+    bad = tc.post("/blocklist", headers=headers, json={"ip_address": "not-an-ip", "reason": "bad"})
     assert bad.status_code == 400
 
-    created = tc.post("/blocklist", json={"ip_address": "203.0.113.55", "reason": "Brute force"})
+    created = tc.post("/blocklist", headers=headers, json={"ip_address": "203.0.113.55", "reason": "Brute force"})
     assert created.status_code == 201
-    dup = tc.post("/blocklist", json={"ip_address": "203.0.113.55", "reason": "dup"})
+    dup = tc.post("/blocklist", headers=headers, json={"ip_address": "203.0.113.55", "reason": "dup"})
     assert dup.status_code == 409
 
-    listed = tc.get("/blocklist").json()
+    listed = tc.get("/blocklist", headers=headers).json()
     assert len(listed) == 1
     assert listed[0]["ip_address"] == "203.0.113.55"
 
-    removed = tc.delete("/blocklist/203.0.113.55")
+    removed = tc.delete("/blocklist/203.0.113.55", headers=headers)
     assert removed.status_code == 200
-    assert tc.get("/blocklist").json() == []
+    assert tc.get("/blocklist", headers=headers).json() == []
 
 
 def test_bulk_alert_status_and_file_delete_and_audit(client):
-    tc, SessionLocal = client
+    tc, SessionLocal, headers = client
     db = SessionLocal()
     lf = LogFile(filename="batch.csv", total_events=2, invalid_events=0)
     db.add(lf)
@@ -162,15 +219,15 @@ def test_bulk_alert_status_and_file_delete_and_audit(client):
     file_id = lf.id
     db.close()
 
-    bulk = tc.post("/alerts/bulk-status", json={"alert_ids": ids, "status": "RESOLVED"})
+    bulk = tc.post("/alerts/bulk-status", headers=headers, json={"alert_ids": ids, "status": "RESOLVED"})
     assert bulk.status_code == 200
     assert bulk.json()["updated_count"] == 2
 
-    deleted = tc.delete(f"/logs/files/{file_id}")
+    deleted = tc.delete(f"/logs/files/{file_id}", headers=headers)
     assert deleted.status_code == 200
-    assert tc.get("/logs").json() == []
+    assert tc.get("/logs", headers=headers).json() == []
 
-    audit = tc.get("/settings/audit").json()
+    audit = tc.get("/settings/audit", headers=headers).json()
     assert len(audit) >= 2
     assert any("Bulk updated" in e["action"] for e in audit)
     assert any("Deleted log file" in e["action"] for e in audit)

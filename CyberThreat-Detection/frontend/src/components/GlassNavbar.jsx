@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Play, Clock, Search, Palette, ArrowRight, RefreshCw } from 'lucide-react';
+import { Bell, Play, Clock, Search, Palette, ArrowRight, RefreshCw, LogOut } from 'lucide-react';
 import GlassButton from './GlassButton';
 import { GlassSeverityBadge } from './GlassBadge';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +17,7 @@ export const GlassNavbar = ({
   onToggleTheme
 }) => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { success, error } = useToast();
   const [time, setTime] = useState('');
   const [running, setRunning] = useState(false);
@@ -321,13 +321,13 @@ export const GlassNavbar = ({
           )}
         </div>
 
-        {/* User Profile Capsule */}
+        {/* User Profile Capsule + Logout */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
-            padding: '4px 12px 4px 5px',
+            padding: '4px 10px 4px 5px',
             borderRadius: '15px',
             background: 'rgba(255, 255, 255, 0.05)',
             border: '1px solid var(--glass-border)'
@@ -357,6 +357,25 @@ export const GlassNavbar = ({
               {user?.role || 'analyst'}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={logout}
+            title="Sign out"
+            aria-label="Sign out"
+            style={{
+              marginLeft: '2px',
+              padding: '5px',
+              borderRadius: '8px',
+              background: 'transparent',
+              border: '1px solid transparent',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            <LogOut size={15} />
+          </button>
         </div>
       </div>
     </header>

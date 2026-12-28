@@ -12,7 +12,7 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_%7C_SQLite-Fallback-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-2.15-69C8FF?style=flat-square)
-![Pytest](https://img.shields.io/badge/Pytest-15_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![Pytest](https://img.shields.io/badge/Pytest-16_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
 <br />
 
@@ -80,10 +80,10 @@
     <td width="50%" valign="top">
       <h3>&#x1F510; Auth, Auditability &amp; Reporting</h3>
       <ul>
-        <li><strong>Password hashing &amp; JWT auth</strong>: direct <code>bcrypt</code> hashing and HS256 JWT tokens via <code>python-jose</code> (configurable expiry via <code>ACCESS_TOKEN_EXPIRE_MINUTES</code>).</li>
+        <li><strong>Strict JWT auth &amp; role safety</strong>: <code>bcrypt</code> hashing, HS256 JWT tokens, Login/Register gate, first-user <code>admin</code> assignment, and security headers middleware.</li>
         <li><strong>Audit trail &amp; log lifecycle</strong>: dedicated <strong>Audit &amp; Blocks</strong> view (<code>GET /settings/audit</code>) with category filtering, JSON export, and cascading log-file deletion (<code>DELETE /logs/files/{id}</code>).</li>
         <li><strong>JSON &amp; CSV reports</strong>: summary reports plus streaming CSV downloads (<code>security_alerts_report.csv</code> and <code>security_events_report.csv</code>).</li>
-        <li><strong>Local dev friendliness</strong>: <code>get_current_user</code> / <code>get_optional_user</code> support authenticated JWT tokens and a seeded local analyst profile during testing.</li>
+        <li><strong>Authenticated CSV exports</strong>: <code>downloadAlertsCsv</code> and <code>downloadEventsCsv</code> stream reports over Bearer-authenticated blob requests.</li>
       </ul>
     </td>
   </tr>
@@ -151,12 +151,12 @@ flowchart LR
 
 | Metric | Count | Source |
 | --- | --- | --- |
-| REST API endpoints | **28** | 8 router modules + `/` health check in `backend/app/` |
+| REST API endpoints | **29** | 8 router modules + `/` &amp; `/health` in `backend/app/` |
 | Detection rules | **4** | `RULE-001`–`RULE-004` in `services/threat_detector.py` |
 | Relational database tables | **8** | `users`, `log_files`, `security_logs`, `alerts`, `alert_notes`, `audit_logs`, `detection_configs`, `blocked_ips` |
-| Frontend pages (routes) | **8** | `frontend/src/pages/*.jsx` (incl. `AuditLog.jsx`) |
+| Frontend pages (routes) | **9** | 8 dashboard views + `Login.jsx` auth gate |
 | Reusable UI components | **14** | `frontend/src/components/*.jsx` (incl. `CommandPalette.jsx`) |
-| Unit tests | **15 (15 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py`, 6 in `test_system_enhancements.py` |
+| Unit tests | **16 (16 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py`, 7 in `test_system_enhancements.py` |
 | Sample CSV dataset rows | **11 events** | `sample_logs/sample_attacks.csv` (12 lines incl. header) |
 | Max log upload size | **15 MB** | `MAX_FILE_SIZE` in `services/log_parser.py` |
 
@@ -272,7 +272,7 @@ PYTHONPATH=. uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 
 - **Backend API:** `http://127.0.0.1:8000`
 - **Swagger UI:** `http://127.0.0.1:8000/docs`
-- On startup, `init_db()` creates all 6 tables (using PostgreSQL if configured & reachable, otherwise SQLite `cyberthreat.db`) and seeds a local default analyst account (defined in [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py); rotate credentials or register a dedicated account via `POST /auth/register` before non-local use).
+- On startup, `init_db()` creates all 8 tables (using PostgreSQL if configured & reachable, otherwise SQLite `cyberthreat.db` in dev mode). Open the UI and use **Create Account** — the first registered account automatically receives the `admin` role, and subsequent public sign-ups receive the `analyst` role.
 
 ### 3. Frontend Setup (Second Terminal)
 
@@ -297,14 +297,19 @@ Derived solely from [`CyberThreat-Detection/backend/.env.example`](CyberThreat-D
 
 | Variable | Description | Default / Format |
 | --- | --- | --- |
+| `ENVIRONMENT` | Runtime mode (`development` or `production`) | `development` |
+| `ALLOWED_ORIGINS` | Comma-separated CORS frontend origins (no `*` with credentials) | `http://localhost:5173,...` |
 | `POSTGRES_USER` | PostgreSQL username | `postgres` |
 | `POSTGRES_PASSWORD` | PostgreSQL password | *(set your local/prod password)* |
 | `POSTGRES_HOST` | PostgreSQL host | `localhost` |
 | `POSTGRES_PORT` | PostgreSQL port | `5432` |
 | `POSTGRES_DB` | PostgreSQL database name | `cyberthreat_db` |
 | `DATABASE_URL` | Full SQLAlchemy connection URI (overrides `POSTGRES_*`) | `postgresql://<user>:<password>@<host>:5432/<db>` |
-| `JWT_SECRET_KEY` | Signing secret for HS256 JWT tokens | *(required — generate a strong random value)* |
+| `ALLOW_SQLITE_FALLBACK` | Allow SQLite fallback if PostgreSQL is unreachable | `true` in dev, `false` in prod |
+| `JWT_SECRET_KEY` | Signing secret for HS256 JWT tokens (**required in prod**, min 16 chars) | *(generate a strong random value)* |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT access token lifetime in minutes | `1440` |
+| `SEED_DEMO_USER` | Optional startup account seeding (`true`/`false`) | `false` |
+| `SEED_USER_NAME` / `EMAIL` / `PASSWORD` | Credentials used only when `SEED_DEMO_USER=true` | *(empty by default)* |
 | `BACKEND_HOST` | FastAPI bind host | `127.0.0.1` |
 | `BACKEND_PORT` | FastAPI bind port | `8000` |
 
@@ -315,15 +320,16 @@ Derived solely from [`CyberThreat-Detection/backend/.env.example`](CyberThreat-D
 
 ## API Reference
 
-All 28 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`.
+All 29 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`. All routes except `/`, `/health`, `/auth/login`, and `/auth/register` require a valid `Authorization: Bearer <token>` header.
 
 <details>
-<summary><strong>Health &amp; Authentication (4 endpoints)</strong></summary>
+<summary><strong>Health &amp; Authentication (5 endpoints)</strong></summary>
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/` | System health check, version, and OpenAPI URLs |
-| `POST` | `/auth/register` | Register a new analyst/admin user (`201 Created`) |
+| `GET` | `/health` | Lightweight health probe (`{"status": "ok"}`) |
+| `POST` | `/auth/register` | Register a new user (first account gets `admin`, subsequent get `analyst`) |
 | `POST` | `/auth/login` | Authenticate email/password and return HS256 JWT token |
 | `GET` | `/auth/me` | Return the currently authenticated user profile |
 
@@ -457,6 +463,28 @@ Because `*.log` files are gitignored by [`CyberThreat-Detection/.gitignore`](Cyb
 1. Open `http://localhost:5173` and go to **Security Logs**.
 2. Upload [`sample_attacks.csv`](CyberThreat-Detection/sample_logs/sample_attacks.csv) (or your generated `.log` file).
 3. Inspect alerts in **Alerts**, review per-IP timelines in **Investigations**, and export CSVs from **Reports**.
+
+---
+
+## Deployment
+
+CYBERGLASS ships with production manifests for **Render + Vercel**, **Docker Compose**, and **GitHub Actions CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
+### Option A: Render (Backend + Managed PostgreSQL) + Vercel (Frontend)
+1. **Backend & DB (Render):** Import this repository as a Render Blueprint using [`render.yaml`](render.yaml). It provisions `cyberglass-db` (PostgreSQL) and `cyberglass-api` (Docker, health check `/health`, auto-generated `JWT_SECRET_KEY`, `ALLOW_SQLITE_FALLBACK=false`).
+2. **Frontend (Vercel):** Import the repo with **Root Directory** set to `CyberThreat-Detection/frontend` (uses [`vercel.json`](CyberThreat-Detection/frontend/vercel.json) for SPA routing & security headers) and set `VITE_API_URL` to your Render backend URL.
+3. **Connect CORS:** On Render, set `ALLOWED_ORIGINS` to your deployed Vercel origin (e.g. `https://your-app.vercel.app`) and redeploy.
+4. Open the Vercel URL and click **Create Account** to register your initial `admin` account.
+
+### Option B: Docker Compose (Self-Hosted)
+```bash
+cd CyberThreat-Detection
+export JWT_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+docker compose up --build -d
+```
+- Frontend (Nginx): `http://localhost:5173`
+- Backend API (FastAPI): `http://localhost:8000` (health: `/health`)
+- Database (PostgreSQL 16): persistent `pgdata` volume initialized from `database/schema.sql`.
 
 ---
 

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    name: Backend Unit Tests (Pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CyberThreat-Detection
+    env:
+      ENVIRONMENT: development
+      ALLOW_SQLITE_FALLBACK: "true"
+      DATABASE_URL: sqlite:///./ci_test.db
+      JWT_SECRET_KEY: ci-only-random-test-signing-key-not-for-prod
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: CyberThreat-Detection/backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - run: pytest tests -q
+
+  frontend-build:
+    name: Frontend Production Build (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CyberThreat-Detection/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: CyberThreat-Detection/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

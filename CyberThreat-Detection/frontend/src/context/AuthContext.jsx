@@ -1,45 +1,53 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState({
-    id: 1,
-    name: 'SOC Lead Analyst',
-    email: 'analyst@soc.local',
-    role: 'Senior Cyber Defense Specialist'
-  });
-  const [token, setToken] = useState(localStorage.getItem('soc_token'));
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem('soc_token'));
+  const [initializing, setInitializing] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem('soc_token');
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  // Verify any existing JWT session on initial load
   useEffect(() => {
-    // Attempt auto-login with default analyst credentials if no token exists yet
-    if (!token) {
-      api.login({ email: 'analyst@soc.local', password: 'Analyst@2026' })
-        .then((res) => {
-          if (res.data?.access_token) {
-            localStorage.setItem('soc_token', res.data.access_token);
-            setToken(res.data.access_token);
-            if (res.data.user) {
-              setUser(res.data.user);
-            }
-          }
-        })
-        .catch(() => {
-          // If login fails or backend starts fresh, keep default mock profile for display
-        });
-    } else {
-      // Check current profile
-      api.getMe()
-        .then((res) => {
-          if (res.data) setUser(res.data);
-        })
-        .catch(() => {
-          // Keep current state
-        });
-    }
-  }, [token]);
+    let active = true;
+    const verifySession = async () => {
+      const savedToken = localStorage.getItem('soc_token');
+      if (!savedToken) {
+        if (active) setInitializing(false);
+        return;
+      }
+      try {
+        const res = await api.getMe();
+        if (active && res.data) {
+          setUser(res.data);
+          setToken(savedToken);
+        }
+      } catch {
+        if (active) clearSession();
+      } finally {
+        if (active) setInitializing(false);
+      }
+    };
+    verifySession();
+    return () => {
+      active = false;
+    };
+  }, [clearSession]);
+
+  // Listen for global 401 expiry events dispatched by Axios interceptor
+  useEffect(() => {
+    const onUnauthorized = () => clearSession();
+    window.addEventListener('cyberglass:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('cyberglass:unauthorized', onUnauthorized);
+  }, [clearSession]);
 
   const login = async (email, password) => {
     setLoading(true);
@@ -48,27 +56,58 @@ export const AuthProvider = ({ children }) => {
       if (res.data?.access_token) {
         localStorage.setItem('soc_token', res.data.access_token);
         setToken(res.data.access_token);
-        if (res.data.user) setUser(res.data.user);
+        setUser(res.data.user || null);
       }
       return { success: true };
     } catch (err) {
       return {
         success: false,
-        message: err.response?.data?.detail || 'Failed to authenticate with SOC backend'
+        message: err.response?.data?.detail || 'Invalid email or password.',
       };
     } finally {
       setLoading(false);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('soc_token');
-    setToken(null);
-    setUser(null);
+  const register = async (name, email, password) => {
+    setLoading(true);
+    try {
+      await api.register({ name, email, password });
+      // Automatically sign in after successful registration
+      const loginRes = await api.login({ email, password });
+      if (loginRes.data?.access_token) {
+        localStorage.setItem('soc_token', loginRes.data.access_token);
+        setToken(loginRes.data.access_token);
+        setUser(loginRes.data.user || null);
+      }
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.detail || 'Registration failed. Please check your details.',
+      };
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const logout = useCallback(() => {
+    clearSession();
+  }, [clearSession]);
+
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated: !!token || !!user, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        initializing,
+        isAuthenticated: Boolean(token && user),
+        login,
+        register,
+        logout,
+        loading,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

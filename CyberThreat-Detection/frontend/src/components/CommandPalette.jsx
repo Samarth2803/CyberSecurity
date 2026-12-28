@@ -14,9 +14,11 @@ import {
   Download,
   Palette,
   Flame,
-  ArrowRight
+  ArrowRight,
+  LogOut
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const IPV4_REGEX = /^(?:\d{1,3}\.){3}\d{1,3}$/;
@@ -30,6 +32,7 @@ export const CommandPalette = ({
   onToggleTheme
 }) => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const { success, error } = useToast();
   const inputRef = useRef(null);
   const [query, setQuery] = useState('');
@@ -100,9 +103,13 @@ export const CommandPalette = ({
         label: 'Export Alerts CSV Report',
         hint: 'CSV',
         icon: Download,
-        action: () => {
-          window.open(api.getAlertsExportUrl(), '_blank');
-          success('Alerts CSV download started.');
+        action: async () => {
+          try {
+            await api.downloadAlertsCsv();
+            success('Alerts CSV download started.');
+          } catch {
+            error('Failed to export alerts CSV.');
+          }
         },
       },
       {
@@ -111,10 +118,22 @@ export const CommandPalette = ({
         label: 'Export Security Events CSV',
         hint: 'CSV',
         icon: Download,
-        action: () => {
-          window.open(api.getEventsExportUrl(), '_blank');
-          success('Security events CSV download started.');
+        action: async () => {
+          try {
+            await api.downloadEventsCsv();
+            success('Security events CSV download started.');
+          } catch {
+            error('Failed to export events CSV.');
+          }
         },
+      },
+      {
+        id: 'act-logout',
+        group: 'Quick Actions',
+        label: 'Sign Out',
+        hint: 'Auth',
+        icon: LogOut,
+        action: () => logout(),
       },
     ];
 

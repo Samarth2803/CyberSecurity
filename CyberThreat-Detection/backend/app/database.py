@@ -8,7 +8,13 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-# Read PostgreSQL config from environment or fallback
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT == "production"
+ALLOW_SQLITE_FALLBACK = os.getenv(
+    "ALLOW_SQLITE_FALLBACK",
+    "false" if IS_PRODUCTION else "true"
+).strip().lower() in {"1", "true", "yes"}
+
 DB_USER = os.getenv("POSTGRES_USER", "postgres")
 DB_PASSWORD = os.getenv("POSTGRES_PASSWORD", "postgres")
 DB_HOST = os.getenv("POSTGRES_HOST", "localhost")
@@ -21,45 +27,56 @@ DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_PG_URL)
 engine = None
 SessionLocal = None
 
+
 def get_engine():
     global engine, SessionLocal
     if engine is not None:
         return engine
 
-    # First attempt: specified or default DATABASE_URL
     target_url = DATABASE_URL
     try:
-        # Check if it's postgresql
         if target_url.startswith("postgres://"):
             target_url = target_url.replace("postgres://", "postgresql+psycopg2://", 1)
         elif target_url.startswith("postgresql://"):
             target_url = target_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
+        connect_args = {}
+        if "postgresql" in target_url:
+            connect_args = {"connect_timeout": 5}
+        elif target_url.startswith("sqlite"):
+            connect_args = {"check_same_thread": False}
+
         temp_engine = create_engine(
             target_url,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": 3} if "postgresql" in target_url else {}
+            connect_args=connect_args,
         )
-        # Test connection immediately
-        with temp_engine.connect() as conn:
+        with temp_engine.connect():
             pass
         engine = temp_engine
-        logger.info(f"Connected to database successfully: {target_url.split('@')[-1] if '@' in target_url else target_url}")
+        target_label = target_url.split("@")[-1] if "@" in target_url else target_url
+        logger.info(f"Connected to database successfully: {target_label}")
     except Exception as e:
+        if not ALLOW_SQLITE_FALLBACK:
+            logger.critical(
+                f"Failed to connect to database ({e}) and ALLOW_SQLITE_FALLBACK is disabled."
+            )
+            raise
         logger.warning(
-            f"Could not connect to PostgreSQL at {target_url} ({e}). "
-            "Falling back to local SQLite database (sqlite:///./cyberthreat.db) for uninterrupted operation."
+            f"Could not connect to PostgreSQL ({e}). "
+            "Falling back to local SQLite database (sqlite:///./cyberthreat.db)."
         )
-        # Graceful fallback to SQLite so dev environment works immediately
         fallback_url = "sqlite:///./cyberthreat.db"
         engine = create_engine(fallback_url, connect_args={"check_same_thread": False})
-    
+
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     return engine
+
 
 get_engine()
 
 Base = declarative_base()
+
 
 def get_db():
     global SessionLocal

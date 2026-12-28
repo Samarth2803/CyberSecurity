@@ -17,12 +17,16 @@ def register(user_data: UserRegister, db: Session = Depends(get_db)):
             detail="A user with this email address already exists."
         )
 
+    # First registered account receives admin role; subsequent public signups default to analyst
+    user_count = db.query(User).count()
+    assigned_role = "admin" if user_count == 0 else "analyst"
+
     hashed = hash_password(user_data.password)
     user = User(
         name=user_data.name,
         email=user_data.email,
         password_hash=hashed,
-        role=user_data.role or "analyst"
+        role=assigned_role
     )
     db.add(user)
     db.commit()

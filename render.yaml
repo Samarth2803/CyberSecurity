@@ -1,0 +1,31 @@
+databases:
+  - name: cyberglass-db
+    databaseName: cyberthreat_db
+    user: cyberglass
+    plan: free
+
+services:
+  - type: web
+    name: cyberglass-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./CyberThreat-Detection/backend/Dockerfile
+    dockerContext: ./CyberThreat-Detection
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOW_SQLITE_FALLBACK
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cyberglass-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "1440"
+      - key: ALLOWED_ORIGINS
+        sync: false # Set to your deployed frontend URL, e.g. https://your-app.vercel.app
+      - key: SEED_DEMO_USER
+        value: "false"

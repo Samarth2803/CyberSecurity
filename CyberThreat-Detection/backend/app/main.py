@@ -1,5 +1,6 @@
 import os
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -8,7 +9,8 @@ from .database import Base, get_engine
 from .models import User, DetectionConfig
 from .auth import hash_password, get_current_user, IS_PRODUCTION
 from .services.threat_detector import ThreatDetector
-from .routes import auth_routes, dashboard, logs, detection, alerts, reports, settings, blocklist
+from .services.live_stream import simulator
+from .routes import auth_routes, dashboard, logs, detection, alerts, reports, settings, blocklist, live
 
 logging.basicConfig(
     level=logging.INFO,
@@ -27,10 +29,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await simulator.stop()
+
+
 app = FastAPI(
     title="CYBERGLASS — CyberThreat Detection & Security Log Analyzer API",
-    description="Security Operations Center (SOC) threat detection, log ingestion, containment, and alert management API.",
-    version="1.1.0",
+    description="Security Operations Center (SOC) threat detection, live streaming, log ingestion, containment, and alert management API.",
+    version="1.2.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -107,6 +116,7 @@ app.include_router(alerts.router, dependencies=_protected)
 app.include_router(reports.router, dependencies=_protected)
 app.include_router(settings.router, dependencies=_protected)
 app.include_router(blocklist.router, dependencies=_protected)
+app.include_router(live.router, dependencies=_protected)
 
 
 @app.get("/", tags=["Health"])
@@ -115,7 +125,7 @@ def health_check():
     return {
         "system": "CYBERGLASS — CyberThreat Detection & Security Log Analyzer",
         "status": "OPERATIONAL",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "docs_url": "/docs",
         "openapi_url": "/openapi.json"
     }

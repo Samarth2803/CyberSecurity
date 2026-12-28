@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   ShieldAlert,
   LayoutDashboard,
+  Radio,
   FileText,
   Radar,
   AlertTriangle,
@@ -16,6 +17,7 @@ import {
 export const GlassSidebar = ({ alertCounts = {} }) => {
   const navItems = [
     { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/live', label: 'Live Detection', icon: Radio, pill: 'LIVE' },
     { path: '/logs', label: 'Security Logs', icon: FileText },
     { path: '/detection', label: 'Threat Detection', icon: Radar },
     { path: '/alerts', label: 'Alerts', icon: AlertTriangle, badge: alertCounts.total_alerts },
@@ -164,6 +166,23 @@ export const GlassSidebar = ({ alertCounts = {} }) => {
                         />
                         <span>{item.label}</span>
                       </div>
+
+                      {item.pill && (
+                        <span
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: '10px',
+                            fontSize: '0.62rem',
+                            fontWeight: '700',
+                            letterSpacing: '0.06em',
+                            backgroundColor: 'var(--threat-low-bg)',
+                            color: 'var(--threat-low)',
+                            border: '1px solid var(--threat-low-border)',
+                          }}
+                        >
+                          {item.pill}
+                        </span>
+                      )}
 
                       {item.badge !== undefined && item.badge > 0 && (
                         <span

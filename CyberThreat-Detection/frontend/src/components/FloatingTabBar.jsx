@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
+  Radio,
   FileText,
   Radar,
   AlertTriangle,
@@ -13,7 +14,8 @@ import {
 
 export const FloatingTabBar = ({ alertCounts = {} }) => {
   const tabs = [
-    { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/', label: 'Home', icon: LayoutDashboard },
+    { path: '/live', label: 'Live', icon: Radio },
     { path: '/logs', label: 'Logs', icon: FileText },
     { path: '/detection', label: 'Detect', icon: Radar },
     { path: '/alerts', label: 'Alerts', icon: AlertTriangle, badge: alertCounts.total_alerts },

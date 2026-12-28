@@ -6,6 +6,7 @@ from ..models import SecurityLog, LogFile, AuditLog, User
 from ..schemas import SecurityLogOut, LogFileOut
 from ..services.log_parser import LogParser, LogParsingError
 from ..services.threat_detector import ThreatDetector
+from ..services.live_stream import event_hub, serialize_alert
 from ..auth import get_optional_user
 
 router = APIRouter(prefix="/logs", tags=["Security Logs"])
@@ -81,6 +82,8 @@ async def upload_log_file(
         new_alerts, scanned, dupes = ThreatDetector.detect_threats(db, file_id=log_file_entry.id)
         detection_summary["new_alerts"] = len(new_alerts)
         detection_summary["duplicate_alerts"] = dupes
+        for a in new_alerts:
+            event_hub.publish("alert", serialize_alert(a))
 
     return {
         "message": f"Successfully processed '{filename}'",

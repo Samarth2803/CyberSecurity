@@ -12,7 +12,7 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_%7C_SQLite-Fallback-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-2.15-69C8FF?style=flat-square)
-![Pytest](https://img.shields.io/badge/Pytest-16_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![Pytest](https://img.shields.io/badge/Pytest-20_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
 <br />
 
@@ -50,6 +50,7 @@
       <h3>&#x1F6E1;&#xFE0F; Log Ingestion &amp; Threat Detection</h3>
       <ul>
         <li><strong>Multi-format parser</strong> (<code>log_parser.py</code>): parses CSV tables, pipe-delimited records, and unstructured/syslog lines via regex extractors (IPv4, timestamps, username, event type, status).</li>
+        <li><strong>Real-time live detection</strong> (<code>live_stream.py</code>): Bearer-authenticated SSE stream (<code>GET /live/stream</code>), instant ingestion API (<code>POST /live/ingest</code>), and optional analyst-controlled traffic simulator.</li>
         <li><strong>Upload validation</strong>: enforces <code>.txt</code>, <code>.log</code>, and <code>.csv</code> extensions with a 15 MB limit and tracks valid vs. invalid rows per file.</li>
         <li><strong>Sliding-window engine</strong> (<code>threat_detector.py</code>): evaluates brute-force attacks, credential stuffing, repeated failures, and request bursts per source IP.</li>
         <li><strong>Alert deduplication</strong>: groups signatures by <code>(ip_address, threat_type, YYYY-MM-DD HH)</code> to prevent alert flooding on re-runs.</li>
@@ -97,12 +98,12 @@
 flowchart LR
     Analyst["SOC Analyst<br/>Browser"]
     subgraph Frontend["Frontend — React 18 + Vite 6 (Port 5173)"]
-        UI["8 SOC Views &amp; 14 Glass Components<br/>Recharts · React Router"]
+        UI["9 SOC Views &amp; 14 Glass Components<br/>Recharts · React Router"]
         API["Axios Client<br/>api.js + JWT Interceptor"]
     end
 
     subgraph Backend["Backend — FastAPI + Uvicorn (Port 8000)"]
-        Routes["8 Route Modules<br/>28 REST Endpoints + /docs"]
+        Routes["9 Route Modules<br/>34 REST &amp; SSE Endpoints + /docs"]
         Auth["Auth &amp; Security<br/>bcrypt + HS256 JWT"]
         Parser["LogParser Service<br/>CSV · TXT · LOG (max 15 MB)"]
         Detector["ThreatDetector Engine<br/>4 Sliding-Window Rules"]
@@ -151,12 +152,12 @@ flowchart LR
 
 | Metric | Count | Source |
 | --- | --- | --- |
-| REST API endpoints | **29** | 8 router modules + `/` &amp; `/health` in `backend/app/` |
+| REST &amp; SSE endpoints | **34** | 9 router modules + `/` &amp; `/health` in `backend/app/` (incl. `/live/*`) |
 | Detection rules | **4** | `RULE-001`–`RULE-004` in `services/threat_detector.py` |
 | Relational database tables | **8** | `users`, `log_files`, `security_logs`, `alerts`, `alert_notes`, `audit_logs`, `detection_configs`, `blocked_ips` |
-| Frontend pages (routes) | **9** | 8 dashboard views + `Login.jsx` auth gate |
+| Frontend pages (routes) | **10** | 9 dashboard views (incl. `LiveMonitor.jsx`) + `Login.jsx` auth gate |
 | Reusable UI components | **14** | `frontend/src/components/*.jsx` (incl. `CommandPalette.jsx`) |
-| Unit tests | **16 (16 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py`, 7 in `test_system_enhancements.py` |
+| Unit tests | **20 (20 passing)** | 5 parser, 4 detector, 7 system enhancements, 4 live detection |
 | Sample CSV dataset rows | **11 events** | `sample_logs/sample_attacks.csv` (12 lines incl. header) |
 | Max log upload size | **15 MB** | `MAX_FILE_SIZE` in `services/log_parser.py` |
 
@@ -320,7 +321,20 @@ Derived solely from [`CyberThreat-Detection/backend/.env.example`](CyberThreat-D
 
 ## API Reference
 
-All 29 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`. All routes except `/`, `/health`, `/auth/login`, and `/auth/register` require a valid `Authorization: Bearer <token>` header.
+All 34 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`. All routes except `/`, `/health`, `/auth/login`, and `/auth/register` require a valid `Authorization: Bearer <token>` header.
+
+<details>
+<summary><strong>Live Detection &amp; Streaming (5 endpoints)</strong></summary>
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/live/status` | Live event hub metrics, connected subscriber count, and simulator state |
+| `GET` | `/live/stream` | Server-Sent Events (SSE) stream for real-time logs, alerts, and heartbeats |
+| `POST` | `/live/ingest` | Ingest 1–200 real-time events, run detection immediately, and broadcast SSE updates |
+| `POST` | `/live/simulator/start` | Start synthetic traffic simulator (`mixed`, `brute_force`, `credential_stuffing`, `high_rate`, `normal`) |
+| `POST` | `/live/simulator/stop` | Stop the running traffic simulator |
+
+</details>
 
 <details>
 <summary><strong>Health &amp; Authentication (5 endpoints)</strong></summary>

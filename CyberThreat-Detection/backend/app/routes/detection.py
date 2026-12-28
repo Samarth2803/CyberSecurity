@@ -5,6 +5,7 @@ from ..database import get_db
 from ..models import Alert, SecurityLog, AuditLog, User
 from ..schemas import DetectionRunResponse, AlertOut
 from ..services.threat_detector import ThreatDetector
+from ..services.live_stream import event_hub, serialize_alert
 from ..auth import get_optional_user
 
 router = APIRouter(prefix="/detection", tags=["Threat Detection"])
@@ -24,6 +25,8 @@ def run_detection(
         file_id=file_id,
         save_to_db=True
     )
+    for a in new_alerts:
+        event_hub.publish("alert", serialize_alert(a))
 
     # Log audit
     user_id = current_user.id if current_user else None

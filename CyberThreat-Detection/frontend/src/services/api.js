@@ -111,6 +111,62 @@ export const api = {
     apiClient.post('/blocklist', { ip_address: ipAddress, reason }),
   unblockIP: (ipAddress) =>
     apiClient.delete(`/blocklist/${encodeURIComponent(ipAddress)}`),
+
+  // Live Detection & Streaming (SSE over Bearer-authenticated fetch)
+  getLiveStatus: () => apiClient.get('/live/status'),
+  ingestLiveEvents: (events) => apiClient.post('/live/ingest', { events }),
+  startLiveSimulator: (mode = 'mixed', intervalSeconds = 1.0) =>
+    apiClient.post('/live/simulator/start', { mode, interval_seconds: intervalSeconds }),
+  stopLiveSimulator: () => apiClient.post('/live/simulator/stop'),
+  openLiveStream: async (onEvent, signal) => {
+    const token = localStorage.getItem('soc_token');
+    const res = await fetch(`${API_BASE_URL}/live/stream`, {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      signal,
+    });
+    if (res.status === 401) {
+      localStorage.removeItem('soc_token');
+      window.dispatchEvent(new Event('cyberglass:unauthorized'));
+      throw new Error('Unauthorized');
+    }
+    if (!res.ok || !res.body) {
+      throw new Error(`Stream connection failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop() || '';
+      for (const chunk of chunks) {
+        let eventName = 'message';
+        let dataLines = [];
+        for (const line of chunk.split('\n')) {
+          if (line.startsWith('event:')) {
+            eventName = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).trim());
+          }
+        }
+        if (dataLines.length > 0) {
+          try {
+            onEvent(eventName, JSON.parse(dataLines.join('\n')));
+          } catch {
+            // Skip malformed SSE frame
+          }
+        }
+      }
+    }
+  },
 };
 
 export default api;

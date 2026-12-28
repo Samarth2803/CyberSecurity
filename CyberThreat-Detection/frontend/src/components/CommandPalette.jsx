@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search,
   LayoutDashboard,
+  Radio,
   FileText,
   Radar,
   AlertTriangle,
@@ -63,6 +64,7 @@ export const CommandPalette = ({
 
     const nav = [
       { id: 'nav-overview', group: 'Navigate', label: 'Security Overview', hint: '/', icon: LayoutDashboard, action: () => navigate('/') },
+      { id: 'nav-live', group: 'Navigate', label: 'Live Threat Detection', hint: '/live', icon: Radio, action: () => navigate('/live') },
       { id: 'nav-logs', group: 'Navigate', label: 'Security Logs & Upload', hint: '/logs', icon: FileText, action: () => navigate('/logs') },
       { id: 'nav-detection', group: 'Navigate', label: 'Threat Detection Engine', hint: '/detection', icon: Radar, action: () => navigate('/detection') },
       { id: 'nav-alerts', group: 'Navigate', label: 'Alerts Triage Queue', hint: '/alerts', icon: AlertTriangle, action: () => navigate('/alerts') },
@@ -73,6 +75,37 @@ export const CommandPalette = ({
     ];
 
     const actions = [
+      {
+        id: 'act-live-start',
+        group: 'Quick Actions',
+        label: 'Start Live Traffic Simulator',
+        hint: 'POST /live/simulator/start',
+        icon: Radio,
+        action: async () => {
+          try {
+            await api.startLiveSimulator('mixed', 1.0);
+            success('Live traffic simulator started.');
+            navigate('/live');
+          } catch {
+            error('Failed to start live simulator.');
+          }
+        },
+      },
+      {
+        id: 'act-live-stop',
+        group: 'Quick Actions',
+        label: 'Stop Live Traffic Simulator',
+        hint: 'POST /live/simulator/stop',
+        icon: Radio,
+        action: async () => {
+          try {
+            await api.stopLiveSimulator();
+            success('Live traffic simulator stopped.');
+          } catch {
+            error('Failed to stop live simulator.');
+          }
+        },
+      },
       {
         id: 'act-detect',
         group: 'Quick Actions',

@@ -185,6 +185,36 @@ body {
   animation: statusPulse 2.2s ease-in-out infinite;
 }
 
+@keyframes liveRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+    background: rgba(105, 200, 255, 0.14);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.live-row-enter {
+  animation: liveRowIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes liveAlertFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 103, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(255, 77, 103, 0);
+  }
+}
+
+.live-alert-enter {
+  animation: liveAlertFlash 0.9s ease-out;
+}
+
 .kbd-chip {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   font-size: 0.65rem;

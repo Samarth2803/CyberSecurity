@@ -8,6 +8,7 @@ import LoadingSpinner from './components/LoadingSpinner';
 // Pages
 import Login from './pages/Login';
 import Overview from './pages/Overview';
+import LiveMonitor from './pages/LiveMonitor';
 import SecurityLogs from './pages/SecurityLogs';
 import ThreatDetection from './pages/ThreatDetection';
 import Alerts from './pages/Alerts';
@@ -35,6 +36,7 @@ const ProtectedApp = () => {
     <Routes>
       <Route path="/" element={<MainLayout />}>
         <Route index element={<Overview />} />
+        <Route path="live" element={<LiveMonitor />} />
         <Route path="logs" element={<SecurityLogs />} />
         <Route path="detection" element={<ThreatDetection />} />
         <Route path="alerts" element={<Alerts />} />

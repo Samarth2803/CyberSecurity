@@ -594,9 +594,31 @@ export const Overview = () => {
                     {ipItem.threat_types?.slice(0, 1).map((t, ti) => (
                       <GlassSeverityBadge key={ti} severity={t.includes('BRUTE') ? 'HIGH' : 'MEDIUM'} />
                     ))}
+                    {ipItem.is_blocked && (
+                      <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '2px 6px', borderRadius: '6px', background: 'var(--threat-critical-bg)', color: 'var(--threat-critical)', border: '1px solid var(--threat-critical-border)' }}>
+                        BLOCKED
+                      </span>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    {typeof ipItem.risk_score === 'number' && (
+                      <span
+                        className="tabular-nums"
+                        title="Deterministic risk score (0–100)"
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '8px',
+                          background: 'rgba(255,255,255,0.05)',
+                          color: ipItem.risk_score >= 70 ? 'var(--threat-critical)' : ipItem.risk_score >= 40 ? 'var(--threat-high)' : 'var(--threat-low)',
+                          border: '1px solid var(--glass-border)',
+                        }}
+                      >
+                        Risk {ipItem.risk_score}
+                      </span>
+                    )}
                     <div style={{ textAlign: 'right' }}>
                       <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--threat-critical)' }}>
                         {ipItem.failed_count}

@@ -5,9 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from .database import Base, get_engine, get_db
-from .models import User
+from .models import User, DetectionConfig
 from .auth import hash_password
-from .routes import auth_routes, dashboard, logs, detection, alerts, reports, settings
+from .services.threat_detector import ThreatDetector
+from .routes import auth_routes, dashboard, logs, detection, alerts, reports, settings, blocklist
 
 logging.basicConfig(
     level=logging.INFO,
@@ -60,7 +61,13 @@ def init_db():
                     )
                     db.add(demo_user)
                     db.commit()
-                    logger.info("Default SOC analyst user seeded (analyst@soc.local / Analyst@2026).")
+                    logger.info("Default SOC analyst user seeded.")
+
+                # Load persisted detection config if present
+                persisted_cfg = db.query(DetectionConfig).order_by(DetectionConfig.id.asc()).first()
+                if persisted_cfg:
+                    ThreatDetector.apply_config(persisted_cfg)
+                    logger.info("Loaded persisted detection thresholds from database.")
             finally:
                 db.close()
     except Exception as e:
@@ -77,6 +84,7 @@ app.include_router(detection.router)
 app.include_router(alerts.router)
 app.include_router(reports.router)
 app.include_router(settings.router)
+app.include_router(blocklist.router)
 
 @app.get("/", tags=["Health"])
 def health_check():

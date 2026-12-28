@@ -11,6 +11,7 @@ import ThreatDetection from './pages/ThreatDetection';
 import Alerts from './pages/Alerts';
 import Investigations from './pages/Investigations';
 import Reports from './pages/Reports';
+import AuditLog from './pages/AuditLog';
 import Settings from './pages/Settings';
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
               <Route path="alerts" element={<Alerts />} />
               <Route path="investigations" element={<Investigations />} />
               <Route path="reports" element={<Reports />} />
+              <Route path="audit" element={<AuditLog />} />
               <Route path="settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

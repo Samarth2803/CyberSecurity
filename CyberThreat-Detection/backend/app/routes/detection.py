@@ -57,7 +57,10 @@ def get_detection_overview(db: Session = Depends(get_db)):
             "name": "Brute-Force Login Attack",
             "type": "BRUTE_FORCE",
             "severity": "HIGH",
-            "condition": "5 or more failed login attempts from same IP within 5 minutes",
+            "condition": (
+                f"{ThreatDetector.BRUTE_FORCE_THRESHOLD} or more failed login attempts from same IP "
+                f"within {ThreatDetector.BRUTE_FORCE_WINDOW_MINUTES} minute(s)"
+            ),
             "status": "ACTIVE",
             "category": "Authentication Attack"
         },
@@ -66,7 +69,10 @@ def get_detection_overview(db: Session = Depends(get_db)):
             "name": "Credential Stuffing / User Enumeration",
             "type": "MULTIPLE_USERNAMES",
             "severity": "MEDIUM",
-            "condition": "3 or more distinct usernames attempted from same IP within 10 minutes",
+            "condition": (
+                f"{ThreatDetector.CREDENTIAL_STUFFING_USERS} or more distinct usernames attempted from same IP "
+                f"within {ThreatDetector.CREDENTIAL_STUFFING_WINDOW_MINUTES} minute(s)"
+            ),
             "status": "ACTIVE",
             "category": "Credential Abuse"
         },
@@ -75,7 +81,10 @@ def get_detection_overview(db: Session = Depends(get_db)):
             "name": "Repeated Failed Logins",
             "type": "REPEATED_FAILURES",
             "severity": "MEDIUM",
-            "condition": "3 to 4 failed login attempts from same IP within 10 minutes",
+            "condition": (
+                f"3 to {max(3, ThreatDetector.BRUTE_FORCE_THRESHOLD - 1)} failed login attempts "
+                f"from same IP within 10 minutes"
+            ),
             "status": "ACTIVE",
             "category": "Anomalous Probing"
         },
@@ -84,7 +93,10 @@ def get_detection_overview(db: Session = Depends(get_db)):
             "name": "High Request Rate Anomaly",
             "type": "HIGH_RATE_REQUESTS",
             "severity": "LOW",
-            "condition": "More than 15 requests/events from same IP within 60 seconds",
+            "condition": (
+                f"More than {ThreatDetector.HIGH_RATE_THRESHOLD} requests/events from same IP "
+                f"within {ThreatDetector.HIGH_RATE_WINDOW_SECONDS} seconds"
+            ),
             "status": "ACTIVE",
             "category": "Volumetric Anomaly"
         }
@@ -96,5 +108,13 @@ def get_detection_overview(db: Session = Depends(get_db)):
         "total_generated_alerts": total_alerts,
         "open_investigations": open_alerts,
         "rules_active": len(rules),
-        "rules": rules
+        "rules": rules,
+        "thresholds": {
+            "brute_force_threshold": ThreatDetector.BRUTE_FORCE_THRESHOLD,
+            "brute_force_window_minutes": ThreatDetector.BRUTE_FORCE_WINDOW_MINUTES,
+            "credential_stuffing_users": ThreatDetector.CREDENTIAL_STUFFING_USERS,
+            "credential_stuffing_window_minutes": ThreatDetector.CREDENTIAL_STUFFING_WINDOW_MINUTES,
+            "high_rate_threshold": ThreatDetector.HIGH_RATE_THRESHOLD,
+            "high_rate_window_seconds": ThreatDetector.HIGH_RATE_WINDOW_SECONDS,
+        }
     }

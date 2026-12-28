@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   SearchCode,
   FileBarChart,
+  ScrollText,
   Settings,
   Sparkles
 } from 'lucide-react';
@@ -20,6 +21,7 @@ export const GlassSidebar = ({ alertCounts = {} }) => {
     { path: '/alerts', label: 'Alerts', icon: AlertTriangle, badge: alertCounts.total_alerts },
     { path: '/investigations', label: 'Investigations', icon: SearchCode },
     { path: '/reports', label: 'Reports', icon: FileBarChart },
+    { path: '/audit', label: 'Audit & Blocks', icon: ScrollText },
     { path: '/settings', label: 'Settings', icon: Settings },
   ];
 

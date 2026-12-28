@@ -101,6 +101,41 @@ class AlertStatusUpdate(BaseModel):
     status: str = Field(..., pattern="^(OPEN|INVESTIGATING|RESOLVED)$")
 
 
+class BulkAlertStatusUpdate(BaseModel):
+    alert_ids: List[int] = Field(..., min_length=1)
+    status: str = Field(..., pattern="^(OPEN|INVESTIGATING|RESOLVED)$")
+
+
+# ----------------- Containment / Blocklist Schemas -----------------
+class BlockedIPCreate(BaseModel):
+    ip_address: str = Field(..., min_length=3, max_length=45)
+    reason: Optional[str] = Field("Quarantined by SOC analyst", max_length=500)
+
+
+class BlockedIPOut(BaseModel):
+    id: int
+    ip_address: str
+    reason: str
+    blocked_by: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ----------------- Audit Log Schemas -----------------
+class AuditLogOut(BaseModel):
+    id: int
+    user_id: Optional[int] = None
+    actor_name: str = "System"
+    actor_email: Optional[str] = None
+    action: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
 # ----------------- Threat Detection Schemas -----------------
 class DetectionRuleResult(BaseModel):
     rule_name: str
@@ -128,6 +163,8 @@ class SuspiciousIP(BaseModel):
     total_count: int
     associated_users: List[str]
     threat_types: List[str]
+    risk_score: int = 0
+    is_blocked: bool = False
 
 class DashboardSummary(BaseModel):
     total_events: int

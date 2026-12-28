@@ -11,7 +11,10 @@ import {
   History,
   Send,
   Calendar,
-  Layers
+  Layers,
+  ShieldBan,
+  ShieldCheck,
+  Gauge
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import GlassButton from '../components/GlassButton';
@@ -33,12 +36,10 @@ export const Investigations = () => {
   const [ipEvents, setIpEvents] = useState([]);
   const [ipAlerts, setIpAlerts] = useState([]);
   const [suggestedIPs, setSuggestedIPs] = useState([]);
-
-  // Local investigation dossier notes
-  const [notes, setNotes] = useState([
-    { id: 1, author: 'SOC Lead Analyst', time: '10:15:00', text: 'Initiated forensic review of suspicious login attempts.' }
-  ]);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const [newNote, setNewNote] = useState('');
+  const [submittingNote, setSubmittingNote] = useState(false);
 
   useEffect(() => {
     // Load top suspicious IPs for quick selection buttons
@@ -62,12 +63,14 @@ export const Investigations = () => {
   const loadDossier = async (ip) => {
     setLoading(true);
     try {
-      const [eventsRes, alertsRes] = await Promise.all([
+      const [eventsRes, alertsRes, blockRes] = await Promise.all([
         api.getSecurityLogs({ ip_address: ip, limit: 100 }),
-        api.getAlerts({ ip_address: ip })
+        api.getAlerts({ ip_address: ip }),
+        api.getBlockedIPs()
       ]);
       setIpEvents(eventsRes.data || []);
       setIpAlerts(alertsRes.data || []);
+      setIsBlocked((blockRes.data || []).some((b) => b.ip_address === ip));
     } catch (err) {
       error(`Failed to load investigation telemetry for IP ${ip}`);
     } finally {
@@ -82,28 +85,65 @@ export const Investigations = () => {
     }
   };
 
-  const handleAddDossierNote = (e) => {
+  const handleAddDossierNote = async (e) => {
     e.preventDefault();
     if (!newNote.trim()) return;
-    setNotes([
-      ...notes,
-      {
-        id: Date.now(),
-        author: 'SOC Lead Analyst',
-        time: new Date().toLocaleTimeString(),
-        text: newNote.trim()
-      }
-    ]);
-    setNewNote('');
-    success('Investigation observation appended to case dossier.');
+    if (ipAlerts.length === 0) {
+      error('No alert exists for this IP yet to attach a persisted note.');
+      return;
+    }
+    try {
+      setSubmittingNote(true);
+      await api.addAlertNote(ipAlerts[0].id, newNote.trim());
+      setNewNote('');
+      success(`Note saved to Alert #${ipAlerts[0].id}.`);
+      loadDossier(targetIP);
+    } catch {
+      error('Failed to save investigation note.');
+    } finally {
+      setSubmittingNote(false);
+    }
   };
 
-  // Stats calculation
+  const handleToggleBlock = async () => {
+    if (!targetIP) return;
+    setBlocking(true);
+    try {
+      if (isBlocked) {
+        await api.unblockIP(targetIP);
+        setIsBlocked(false);
+        success(`Removed ${targetIP} from containment blocklist.`);
+      } else {
+        await api.blockIP(targetIP, `Quarantined from Investigation Workspace (Risk score: ${riskScore}/100)`);
+        setIsBlocked(true);
+        success(`IP ${targetIP} added to containment blocklist.`);
+      }
+    } catch (err) {
+      error(err.response?.data?.detail || `Failed to update containment for ${targetIP}.`);
+    } finally {
+      setBlocking(false);
+    }
+  };
+
+  // Stats calculation & transparent risk score (mirrors ThreatDetector.calculate_ip_risk_score)
   const totalEvents = ipEvents.length;
   const failedEvents = ipEvents.filter((e) => e.status === 'FAILED').length;
-  const successEvents = ipEvents.filter((e) => e.status === 'SUCCESS').length;
   const failureRate = totalEvents > 0 ? Math.round((failedEvents / totalEvents) * 100) : 0;
   const uniqueUsers = Array.from(new Set(ipEvents.map((e) => e.username))).filter(Boolean);
+
+  const sevWeights = { CRITICAL: 30, HIGH: 25, MEDIUM: 15, LOW: 8 };
+  const rawScore =
+    (totalEvents > 0 ? Math.min(20, Math.floor((failedEvents / totalEvents) * 20)) : 0) +
+    Math.min(15, failedEvents * 3) +
+    (uniqueUsers.length >= 2 ? Math.min(20, uniqueUsers.length * 5) : 0) +
+    Math.min(45, ipAlerts.reduce((acc, a) => acc + (sevWeights[(a.severity || '').toUpperCase()] || 5), 0)) +
+    (isBlocked ? 10 : 0);
+  const riskScore = Math.min(100, Math.max(0, rawScore));
+  const riskColor = riskScore >= 70 ? 'var(--threat-critical)' : riskScore >= 40 ? 'var(--threat-high)' : 'var(--threat-low)';
+
+  const persistedNotes = ipAlerts
+    .flatMap((a) => (a.notes || []).map((n) => ({ ...n, alertId: a.id })))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
@@ -179,13 +219,41 @@ export const Investigations = () => {
             }}
           >
             <div className="glass-panel" style={{ padding: '18px' }}>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>TARGET IP</span>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, fontFamily: 'monospace', color: 'var(--accent-primary)', marginTop: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>TARGET IP</span>
+                {isBlocked && (
+                  <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '2px 6px', borderRadius: '6px', background: 'var(--threat-critical-bg)', color: 'var(--threat-critical)', border: '1px solid var(--threat-critical-border)' }}>
+                    BLOCKED
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 800, fontFamily: 'monospace', color: 'var(--accent-primary)', marginTop: '4px' }}>
                 {targetIP}
               </div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px', display: 'block' }}>
-                Classification: {failureRate > 60 ? 'Hostile / Malicious Probe' : 'Monitored Client'}
-              </span>
+              <div style={{ marginTop: '8px' }}>
+                <GlassButton
+                  size="sm"
+                  variant={isBlocked ? 'secondary' : 'primary'}
+                  icon={isBlocked ? ShieldCheck : ShieldBan}
+                  loading={blocking}
+                  onClick={handleToggleBlock}
+                >
+                  {isBlocked ? 'Unblock Host' : 'Quarantine IP'}
+                </GlassButton>
+              </div>
+            </div>
+
+            <div className="glass-panel" style={{ padding: '18px' }} title="Deterministic score: failure ratio/volume (35), distinct accounts (20), alert severities (45), block status (+10)">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>RISK SCORE</span>
+                <Gauge size={14} color={riskColor} />
+              </div>
+              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: riskColor, marginTop: '4px' }}>
+                {riskScore} <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>/ 100</span>
+              </div>
+              <div style={{ marginTop: '8px', height: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                <div style={{ width: `${riskScore}%`, height: '100%', background: riskColor, borderRadius: '6px', transition: 'width 0.3s ease' }} />
+              </div>
             </div>
 
             <div className="glass-panel" style={{ padding: '18px' }}>
@@ -356,23 +424,29 @@ export const Investigations = () => {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto', marginBottom: '14px' }}>
-                {notes.map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: '10px',
-                      background: 'rgba(255, 255, 255, 0.04)',
-                      border: '1px solid var(--glass-border)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--accent-secondary)', marginBottom: '3px' }}>
-                      <span>{n.author}</span>
-                      <span>{n.time}</span>
+                {persistedNotes.length === 0 ? (
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    No persisted investigation notes yet for this IP.
+                  </p>
+                ) : (
+                  persistedNotes.map((n) => (
+                    <div
+                      key={n.id}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        background: 'rgba(255, 255, 255, 0.04)',
+                        border: '1px solid var(--glass-border)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--accent-secondary)', marginBottom: '3px' }}>
+                        <span>{n.author_name || 'Security Analyst'} (Alert #{n.alertId})</span>
+                        <span>{new Date(n.created_at).toLocaleString()}</span>
+                      </div>
+                      <p style={{ fontSize: '0.825rem', color: 'var(--text-main)' }}>{n.note}</p>
                     </div>
-                    <p style={{ fontSize: '0.825rem', color: 'var(--text-main)' }}>{n.text}</p>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
 
               <form onSubmit={handleAddDossierNote} style={{ display: 'flex', gap: '8px' }}>
@@ -380,12 +454,13 @@ export const Investigations = () => {
                   type="text"
                   value={newNote}
                   onChange={(e) => setNewNote(e.target.value)}
-                  placeholder="Record forensic observation..."
+                  placeholder={ipAlerts.length > 0 ? `Add note to Alert #${ipAlerts[0].id}...` : 'No linked alert yet'}
+                  disabled={ipAlerts.length === 0}
                   className="glass-input"
                   style={{ flex: 1, fontSize: '0.825rem' }}
                 />
-                <GlassButton variant="primary" size="sm" type="submit" icon={Send}>
-                  Append
+                <GlassButton variant="primary" size="sm" type="submit" icon={Send} loading={submittingNote} disabled={ipAlerts.length === 0}>
+                  Save
                 </GlassButton>
               </form>
             </GlassCard>

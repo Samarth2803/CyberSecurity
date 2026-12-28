@@ -34,6 +34,8 @@ export const Settings = () => {
   const [bfWindowMinutes, setBfWindowMinutes] = useState(5);
   const [csUsers, setCsUsers] = useState(3);
   const [csWindowMinutes, setCsWindowMinutes] = useState(10);
+  const [hrThreshold, setHrThreshold] = useState(15);
+  const [hrWindowSeconds, setHrWindowSeconds] = useState(60);
 
   useEffect(() => {
     loadSettings();
@@ -55,6 +57,8 @@ export const Settings = () => {
         setBfWindowMinutes(cfgData.thresholds.brute_force_window_minutes || 5);
         setCsUsers(cfgData.thresholds.credential_stuffing_users || 3);
         setCsWindowMinutes(cfgData.thresholds.credential_stuffing_window_minutes || 10);
+        setHrThreshold(cfgData.thresholds.high_rate_threshold || 15);
+        setHrWindowSeconds(cfgData.thresholds.high_rate_window_seconds || 60);
       }
     } catch (err) {
       error('Failed to load system settings from backend.');
@@ -71,9 +75,11 @@ export const Settings = () => {
         brute_force_threshold: Number(bfThreshold),
         brute_force_window_minutes: Number(bfWindowMinutes),
         credential_stuffing_users: Number(csUsers),
-        credential_stuffing_window_minutes: Number(csWindowMinutes)
+        credential_stuffing_window_minutes: Number(csWindowMinutes),
+        high_rate_threshold: Number(hrThreshold),
+        high_rate_window_seconds: Number(hrWindowSeconds)
       });
-      success('SOC Detection thresholds updated and active on backend.');
+      success('Detection thresholds persisted to database and activated.');
       loadSettings();
     } catch (err) {
       error('Failed to update detection thresholds.');
@@ -181,6 +187,40 @@ export const Settings = () => {
               />
             </div>
 
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-main)', display: 'block', marginBottom: '6px' }}>
+                  High-Rate Event Threshold
+                </label>
+                <input
+                  type="number"
+                  min="5"
+                  max="500"
+                  value={hrThreshold}
+                  onChange={(e) => setHrThreshold(e.target.value)}
+                  className="glass-input"
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-main)', display: 'block', marginBottom: '6px' }}>
+                  High-Rate Window (Sec)
+                </label>
+                <input
+                  type="number"
+                  min="10"
+                  max="600"
+                  value={hrWindowSeconds}
+                  onChange={(e) => setHrWindowSeconds(e.target.value)}
+                  className="glass-input"
+                  style={{ width: '100%' }}
+                />
+              </div>
+            </div>
+            <span style={{ fontSize: '0.72rem', color: 'var(--threat-low)', marginTop: '-6px' }}>
+              {config?.persisted ? 'Settings are persisted in the database across restarts.' : 'Runtime configuration active.'}
+            </span>
+
             <GlassButton
               variant="primary"
               type="submit"
@@ -206,8 +246,8 @@ export const Settings = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)' }}>
                 <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>FastAPI Engine:</span>
-                <span style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--threat-low)' }}>
-                  ONLINE (127.0.0.1:8000)
+                <span style={{ fontSize: '0.825rem', fontWeight: 600, color: systemStatus?.api_status === 'OPERATIONAL' ? 'var(--threat-low)' : 'var(--threat-medium)' }}>
+                  {systemStatus?.api_status || 'UNKNOWN'}
                 </span>
               </div>
 
@@ -227,8 +267,22 @@ export const Settings = () => {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)' }}>
                 <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>Total Database Events:</span>
-                <span style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                <span className="tabular-nums" style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--text-main)' }}>
                   {systemStatus?.metrics?.total_logs || 0}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)' }}>
+                <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>Quarantined IPs:</span>
+                <span className="tabular-nums" style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--threat-critical)' }}>
+                  {systemStatus?.metrics?.total_blocked_ips || 0}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)' }}>
+                <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>Audit Trail Records:</span>
+                <span className="tabular-nums" style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
+                  {systemStatus?.metrics?.total_audit_events || 0}
                 </span>
               </div>
             </div>

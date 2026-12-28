@@ -141,7 +141,7 @@ export const Reports = () => {
             {eventsReport?.total_events_exported || 0}
           </div>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-            Processed in PostgreSQL Database
+            Indexed in Active Database
           </span>
         </div>
 

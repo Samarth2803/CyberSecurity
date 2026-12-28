@@ -10,7 +10,9 @@ import {
   ExternalLink,
   MessageSquare,
   RefreshCw,
-  Send
+  Send,
+  ShieldBan,
+  ShieldCheck
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import GlassButton from '../components/GlassButton';
@@ -32,6 +34,8 @@ export const Alerts = () => {
   const [searchIP, setSearchIP] = useState('');
   const [filterSeverity, setFilterSeverity] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [blockedSet, setBlockedSet] = useState(new Set());
 
   // Drawer state
   const [selectedAlert, setSelectedAlert] = useState(null);
@@ -51,8 +55,13 @@ export const Alerts = () => {
       if (filterSeverity) params.severity = filterSeverity;
       if (filterStatus) params.status = filterStatus;
 
-      const res = await api.getAlerts(params);
+      const [res, blockRes] = await Promise.all([
+        api.getAlerts(params),
+        api.getBlockedIPs()
+      ]);
       setAlerts(res.data || []);
+      setBlockedSet(new Set((blockRes.data || []).map((b) => b.ip_address)));
+      setSelectedIds([]);
     } catch (err) {
       error('Failed to load alerts from backend.');
     } finally {
@@ -102,7 +111,57 @@ export const Alerts = () => {
     }
   };
 
+  const toggleSelectId = (id, e) => {
+    e.stopPropagation();
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleBulkStatus = async (status) => {
+    if (selectedIds.length === 0) return;
+    try {
+      const res = await api.bulkUpdateAlertStatus(selectedIds, status);
+      success(`Updated ${res.data?.updated_count || selectedIds.length} alert(s) to ${status}.`);
+      fetchAlerts();
+      refreshSummary();
+    } catch {
+      error('Failed to bulk update alert statuses.');
+    }
+  };
+
+  const handleToggleBlockIP = async (ip) => {
+    const isBlocked = blockedSet.has(ip);
+    try {
+      if (isBlocked) {
+        await api.unblockIP(ip);
+        success(`Unblocked IP ${ip}.`);
+      } else {
+        await api.blockIP(ip, `Blocked during triage of Alert #${selectedAlert?.id || ''}`);
+        success(`Quarantined IP ${ip}.`);
+      }
+      fetchAlerts();
+      refreshSummary();
+    } catch (err) {
+      error(err.response?.data?.detail || `Failed to update block status for ${ip}.`);
+    }
+  };
+
   const columns = [
+    {
+      title: 'Sel',
+      key: 'select',
+      width: '48px',
+      align: 'center',
+      render: (_, row) => (
+        <input
+          type="checkbox"
+          checked={selectedIds.includes(row.id)}
+          onClick={(e) => toggleSelectId(row.id, e)}
+          onChange={() => {}}
+          aria-label={`Select alert ${row.id}`}
+          style={{ cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
+        />
+      ),
+    },
     {
       title: 'Alert ID',
       key: 'id',
@@ -118,8 +177,13 @@ export const Alerts = () => {
       key: 'ip_address',
       width: '140px',
       render: (val) => (
-        <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600, color: 'var(--text-main)' }}>
-          {val}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'ui-monospace, monospace', fontWeight: 600, color: 'var(--text-main)' }}>
+          <span>{val}</span>
+          {blockedSet.has(val) && (
+            <span style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: '5px', background: 'var(--threat-critical-bg)', color: 'var(--threat-critical)', border: '1px solid var(--threat-critical-border)' }}>
+              BLOCKED
+            </span>
+          )}
         </span>
       ),
     },
@@ -249,6 +313,42 @@ export const Alerts = () => {
           </div>
         </div>
 
+        {/* Bulk Action Bar */}
+        {selectedIds.length > 0 && (
+          <div
+            style={{
+              marginTop: '14px',
+              padding: '10px 14px',
+              borderRadius: '12px',
+              background: 'rgba(105, 200, 255, 0.1)',
+              border: '1px solid rgba(105, 200, 255, 0.3)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)' }}>
+              {selectedIds.length} alert(s) selected
+            </span>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <GlassButton size="sm" variant="secondary" onClick={() => handleBulkStatus('OPEN')}>
+                Reopen
+              </GlassButton>
+              <GlassButton size="sm" variant="secondary" onClick={() => handleBulkStatus('INVESTIGATING')}>
+                Mark Investigating
+              </GlassButton>
+              <GlassButton size="sm" variant="primary" onClick={() => handleBulkStatus('RESOLVED')}>
+                Mark Resolved
+              </GlassButton>
+              <GlassButton size="sm" variant="secondary" onClick={() => setSelectedIds([])}>
+                Clear
+              </GlassButton>
+            </div>
+          </div>
+        )}
+
         {/* Alerts Table */}
         <div style={{ marginTop: '16px' }}>
           {loading ? (
@@ -309,17 +409,27 @@ export const Alerts = () => {
               </div>
             </div>
 
-            {/* Quick Link to Investigation Workspace */}
-            <GlassButton
-              variant="secondary"
-              icon={ExternalLink}
-              onClick={() => {
-                setIsDrawerOpen(false);
-                navigate(`/investigations?ip=${encodeURIComponent(selectedAlert.ip_address)}`);
-              }}
-            >
-              Open Full IP Dossier in Investigation Workspace
-            </GlassButton>
+            {/* Quick Containment & Investigation Actions */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '10px' }}>
+              <GlassButton
+                variant="secondary"
+                icon={ExternalLink}
+                onClick={() => {
+                  setIsDrawerOpen(false);
+                  navigate(`/investigations?ip=${encodeURIComponent(selectedAlert.ip_address)}`);
+                }}
+              >
+                Open Full IP Dossier
+              </GlassButton>
+
+              <GlassButton
+                variant={blockedSet.has(selectedAlert.ip_address) ? 'secondary' : 'primary'}
+                icon={blockedSet.has(selectedAlert.ip_address) ? ShieldCheck : ShieldBan}
+                onClick={() => handleToggleBlockIP(selectedAlert.ip_address)}
+              >
+                {blockedSet.has(selectedAlert.ip_address) ? 'Unblock IP' : 'Block IP'}
+              </GlassButton>
+            </div>
 
             {/* Metrics Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>

@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, case
 from ..database import get_db
-from ..models import SecurityLog, Alert
+from ..models import SecurityLog, Alert, BlockedIP
+from ..services.threat_detector import ThreatDetector
 from ..schemas import DashboardSummary, ActivityDataPoint, ThreatDistributionItem, SuspiciousIP, AlertOut
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -63,17 +64,30 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
         desc("total_count")
     ).limit(8).all()
 
+    blocked_set = {b[0] for b in db.query(BlockedIP.ip_address).all()}
+
     for item in ip_stats:
         ip = item.ip_address
         # Get users targeted by this IP
         users_query = db.query(SecurityLog.username).filter(SecurityLog.ip_address == ip).distinct().limit(5).all()
         users = [u[0] for u in users_query if u[0]]
+        distinct_user_count = db.query(SecurityLog.username).filter(SecurityLog.ip_address == ip).distinct().count()
         
-        # Get threats associated with this IP
-        threats_query = db.query(Alert.threat_type).filter(Alert.ip_address == ip).distinct().all()
-        threats = [t[0] for t in threats_query]
+        # Get threats & severities associated with this IP
+        threats_query = db.query(Alert.threat_type, Alert.severity).filter(Alert.ip_address == ip).all()
+        threats = list({t[0] for t in threats_query})
+        severities = [t[1] for t in threats_query]
         if not threats and item.failed_count >= 3:
             threats = ["SUSPICIOUS_FAILURES"]
+
+        is_blocked = ip in blocked_set
+        risk_score = ThreatDetector.calculate_ip_risk_score(
+            failed_count=int(item.failed_count or 0),
+            total_count=int(item.total_count or 0),
+            distinct_users=distinct_user_count,
+            alert_severities=severities,
+            is_blocked=is_blocked,
+        )
 
         top_ips.append(
             SuspiciousIP(
@@ -81,9 +95,13 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
                 failed_count=int(item.failed_count or 0),
                 total_count=int(item.total_count or 0),
                 associated_users=users,
-                threat_types=threats
+                threat_types=threats,
+                risk_score=risk_score,
+                is_blocked=is_blocked,
             )
         )
+
+    top_ips.sort(key=lambda x: (x.risk_score, x.failed_count), reverse=True)
 
     # 7. Recent alerts
     recent_alerts = db.query(Alert).order_by(Alert.created_at.desc()).limit(6).all()

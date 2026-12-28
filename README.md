@@ -12,7 +12,7 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_%7C_SQLite-Fallback-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-2.15-69C8FF?style=flat-square)
-![Pytest](https://img.shields.io/badge/Pytest-9_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![Pytest](https://img.shields.io/badge/Pytest-15_Unit_Tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
 <br />
 
@@ -53,7 +53,7 @@
         <li><strong>Upload validation</strong>: enforces <code>.txt</code>, <code>.log</code>, and <code>.csv</code> extensions with a 15 MB limit and tracks valid vs. invalid rows per file.</li>
         <li><strong>Sliding-window engine</strong> (<code>threat_detector.py</code>): evaluates brute-force attacks, credential stuffing, repeated failures, and request bursts per source IP.</li>
         <li><strong>Alert deduplication</strong>: groups signatures by <code>(ip_address, threat_type, YYYY-MM-DD HH)</code> to prevent alert flooding on re-runs.</li>
-        <li><strong>Live rule tuning</strong>: adjust brute-force and credential-stuffing thresholds and windows dynamically via <code>/settings/config</code>.</li>
+        <li><strong>Live rule persistence</strong>: adjust brute-force, credential-stuffing, and high-rate thresholds and windows via <code>/settings/config</code> (persisted in <code>detection_configs</code>).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -62,7 +62,7 @@
         <li><strong>Security posture banner</strong>: dynamic DEFCON indicator reflecting active high- or medium-severity alerts.</li>
         <li><strong>Interactive Recharts visualizations</strong>: area chart for failed vs. successful login activity over time and donut chart for threat distribution.</li>
         <li><strong>Top suspicious IPs</strong>: aggregates failure counts, targeted accounts, and associated threat types with deep links to Investigations.</li>
-        <li><strong>Liquid Glass UI</strong>: 14 reusable glassmorphic components (incl. <code>Ctrl+K</code> Command Palette) styled via <code>liquidGlass.css</code> across 7 views with Midnight Glass / Deep Aurora Violet themes.</li>
+        <li><strong>Liquid Glass UI</strong>: 14 reusable glassmorphic components (incl. <code>Ctrl+K</code> Command Palette) styled via <code>liquidGlass.css</code> across 8 views with Midnight Glass / Deep Aurora Violet themes.</li>
         <li><strong>Infrastructure telemetry</strong>: live database dialect, connectivity, and row-count diagnostics inside Settings.</li>
       </ul>
     </td>
@@ -71,9 +71,9 @@
     <td width="50%" valign="top">
       <h3>&#x1F50D; Incident Triage &amp; IP Forensics</h3>
       <ul>
-        <li><strong>Alert lifecycle management</strong>: filter by severity, status, threat type, or IP and transition alerts across <code>OPEN</code>, <code>INVESTIGATING</code>, and <code>RESOLVED</code>.</li>
-        <li><strong>Analyst investigation notes</strong>: persist case notes per alert in <code>alert_notes</code>; adding a note to an <code>OPEN</code> alert automatically moves it to <code>INVESTIGATING</code>.</li>
-        <li><strong>Per-IP investigation dossier</strong>: chronological timeline highlighting failed vs. successful events, failure rate, targeted usernames, and associated alerts.</li>
+        <li><strong>Alert lifecycle &amp; bulk triage</strong>: filter by severity, status, threat type, or IP; update single alerts or batch-triage via <code>POST /alerts/bulk-status</code> across <code>OPEN</code>, <code>INVESTIGATING</code>, and <code>RESOLVED</code>.</li>
+        <li><strong>IP containment blocklist</strong>: quarantine/unblock malicious IPs from Alerts or Investigations with persistent tracking in <code>blocked_ips</code> and instant <code>BLOCKED</code> badges across the console.</li>
+        <li><strong>Risk scoring &amp; forensic dossier</strong>: transparent 0–100 IP risk score, chronological login timeline, targeted accounts, and persisted alert notes auto-escalating <code>OPEN</code> alerts to <code>INVESTIGATING</code>.</li>
         <li><strong>Quick target switching</strong>: jump directly from dashboard cards or alerts into <code>/investigations?ip=...</code>.</li>
       </ul>
     </td>
@@ -81,7 +81,7 @@
       <h3>&#x1F510; Auth, Auditability &amp; Reporting</h3>
       <ul>
         <li><strong>Password hashing &amp; JWT auth</strong>: direct <code>bcrypt</code> hashing and HS256 JWT tokens via <code>python-jose</code> (configurable expiry via <code>ACCESS_TOKEN_EXPIRE_MINUTES</code>).</li>
-        <li><strong>Audit trail</strong> (<code>audit_logs</code>): records user registrations, logins, log uploads, detection runs, alert status updates, and investigation notes.</li>
+        <li><strong>Audit trail &amp; log lifecycle</strong>: dedicated <strong>Audit &amp; Blocks</strong> view (<code>GET /settings/audit</code>) with category filtering, JSON export, and cascading log-file deletion (<code>DELETE /logs/files/{id}</code>).</li>
         <li><strong>JSON &amp; CSV reports</strong>: summary reports plus streaming CSV downloads (<code>security_alerts_report.csv</code> and <code>security_events_report.csv</code>).</li>
         <li><strong>Local dev friendliness</strong>: <code>get_current_user</code> / <code>get_optional_user</code> support authenticated JWT tokens and a seeded local analyst profile during testing.</li>
       </ul>
@@ -97,12 +97,12 @@
 flowchart LR
     Analyst["SOC Analyst<br/>Browser"]
     subgraph Frontend["Frontend — React 18 + Vite 6 (Port 5173)"]
-        UI["7 SOC Views &amp; 14 Glass Components<br/>Recharts · React Router"]
+        UI["8 SOC Views &amp; 14 Glass Components<br/>Recharts · React Router"]
         API["Axios Client<br/>api.js + JWT Interceptor"]
     end
 
     subgraph Backend["Backend — FastAPI + Uvicorn (Port 8000)"]
-        Routes["7 Route Modules<br/>22 REST Endpoints + /docs"]
+        Routes["8 Route Modules<br/>28 REST Endpoints + /docs"]
         Auth["Auth &amp; Security<br/>bcrypt + HS256 JWT"]
         Parser["LogParser Service<br/>CSV · TXT · LOG (max 15 MB)"]
         Detector["ThreatDetector Engine<br/>4 Sliding-Window Rules"]
@@ -145,18 +145,18 @@ flowchart LR
 | `RULE-001` | `BRUTE_FORCE` | `HIGH` | `>= 5` failed `LOGIN` attempts from same IP | `5 min` | Yes (`2–50` attempts, `1–60` min) |
 | `RULE-002` | `MULTIPLE_USERNAMES` | `MEDIUM` | `>= 3` distinct usernames from same IP | `10 min` | Yes (`2–20` users, `1–60` min) |
 | `RULE-003` | `REPEATED_FAILURES` | `MEDIUM` | `3–4` failed `LOGIN` attempts (skipped if `RULE-001` fires) | `10 min` | Static heuristic |
-| `RULE-004` | `HIGH_RATE_REQUESTS` | `LOW` | `> 15` security events from same IP | `60 sec` | Static heuristic |
+| `RULE-004` | `HIGH_RATE_REQUESTS` | `LOW` | `> 15` security events from same IP | `60 sec` | Yes (`5–500` events, `10–600` sec) |
 
 ### Codebase Snapshot (Verified from Repository)
 
 | Metric | Count | Source |
 | --- | --- | --- |
-| REST API endpoints | **22** | 7 router modules + `/` health check in `backend/app/` |
+| REST API endpoints | **28** | 8 router modules + `/` health check in `backend/app/` |
 | Detection rules | **4** | `RULE-001`–`RULE-004` in `services/threat_detector.py` |
-| Relational database tables | **6** | `users`, `log_files`, `security_logs`, `alerts`, `alert_notes`, `audit_logs` |
-| Frontend pages (routes) | **7** | `frontend/src/pages/*.jsx` |
+| Relational database tables | **8** | `users`, `log_files`, `security_logs`, `alerts`, `alert_notes`, `audit_logs`, `detection_configs`, `blocked_ips` |
+| Frontend pages (routes) | **8** | `frontend/src/pages/*.jsx` (incl. `AuditLog.jsx`) |
 | Reusable UI components | **14** | `frontend/src/components/*.jsx` (incl. `CommandPalette.jsx`) |
-| Unit tests | **9 (9 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py` |
+| Unit tests | **15 (15 passing)** | 5 in `test_log_parser.py`, 4 in `test_threat_detector.py`, 6 in `test_system_enhancements.py` |
 | Sample CSV dataset rows | **11 events** | `sample_logs/sample_attacks.csv` (12 lines incl. header) |
 | Max log upload size | **15 MB** | `MAX_FILE_SIZE` in `services/log_parser.py` |
 
@@ -198,19 +198,19 @@ CyberSecurity/
     │   │   ├── models.py                # 6 SQLAlchemy ORM models
     │   │   ├── schemas.py               # Pydantic request/response schemas
     │   │   ├── auth.py                  # bcrypt hashing & JWT verification
-    │   │   ├── routes/                  # auth, dashboard, logs, detection, alerts, reports, settings
+    │   │   ├── routes/                  # auth, dashboard, logs, detection, alerts, reports, settings, blocklist
     │   │   └── services/                # log_parser.py, threat_detector.py
     │   ├── .env.example                 # Environment variable template
     │   └── requirements.txt             # Python dependencies
     ├── database/
-    │   └── schema.sql                   # PostgreSQL DDL schema + indexes
+    │   └── schema.sql                   # PostgreSQL DDL schema + indexes (8 tables)
     ├── frontend/
     │   ├── src/
     │   │   ├── components/              # 14 reusable glass UI components + Command Palette
     │   │   ├── context/                 # AuthContext, ToastContext
     │   │   ├── layouts/                 # MainLayout (sidebar, navbar, floating tab bar)
-    │   │   ├── pages/                   # 7 views: Overview, SecurityLogs, ThreatDetection,
-    │   │   │                            # Alerts, Investigations, Reports, Settings
+    │   │   ├── pages/                   # 8 views: Overview, SecurityLogs, ThreatDetection,
+    │   │   │                            # Alerts, Investigations, Reports, AuditLog, Settings
     │   │   ├── services/api.js          # Axios client with JWT interceptor
     │   │   └── styles/liquidGlass.css   # Midnight glass design system tokens
     │   ├── index.html
@@ -220,7 +220,8 @@ CyberSecurity/
     │   └── sample_attacks.csv           # 11 synthetic login events for quick testing
     ├── tests/
     │   ├── test_log_parser.py           # 5 parser & validation unit tests
-    │   └── test_threat_detector.py      # 4 detection engine unit tests
+    │   ├── test_threat_detector.py      # 4 detection engine unit tests
+    │   └── test_system_enhancements.py  # 6 API, blocklist, config, bulk & audit tests
     ├── run_soc.bat                      # Windows 1-click launcher (CMD)
     ├── run_soc.ps1                      # Windows 1-click launcher (PowerShell)
     ├── README.md                        # App-level setup notes
@@ -314,7 +315,7 @@ Derived solely from [`CyberThreat-Detection/backend/.env.example`](CyberThreat-D
 
 ## API Reference
 
-All 22 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`.
+All 28 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/backend/app/main.py) and documented interactively at `/docs`.
 
 <details>
 <summary><strong>Health &amp; Authentication (4 endpoints)</strong></summary>
@@ -340,25 +341,27 @@ All 22 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/ba
 </details>
 
 <details>
-<summary><strong>Security Logs (4 endpoints)</strong></summary>
+<summary><strong>Security Logs (5 endpoints)</strong></summary>
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/logs/upload` | Multipart upload for `.txt`, `.log`, `.csv` (max 15 MB); query param `auto_detect=true` by default |
 | `GET` | `/logs` | Filter logs by `ip_address`, `username`, `event_type`, `status`, `file_id`, `limit` (1–1000), `offset` |
 | `GET` | `/logs/files/list` | List uploaded log file records |
+| `DELETE` | `/logs/files/{file_id}` | Delete an uploaded log file and cascade-remove its events |
 | `GET` | `/logs/{log_id}` | Fetch a single security log record by ID |
 
 </details>
 
 <details>
-<summary><strong>Threat Detection &amp; Alerts (6 endpoints)</strong></summary>
+<summary><strong>Threat Detection &amp; Alerts (7 endpoints)</strong></summary>
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/detection/run` | Run sliding-window detection rules (optional query param `file_id`) |
-| `GET` | `/detection/results` | Engine status, DB counters, and active rule definitions (`RULE-001`–`RULE-004`) |
+| `GET` | `/detection/results` | Engine status, DB counters, active thresholds, and dynamic rule definitions (`RULE-001`–`RULE-004`) |
 | `GET` | `/alerts` | Filter alerts by `severity`, `status`, `threat_type`, `ip_address`, `limit` (1–500), `offset` |
+| `POST` | `/alerts/bulk-status` | Bulk-update status for multiple alert IDs |
 | `GET` | `/alerts/{alert_id}` | Retrieve full alert details with investigation notes |
 | `PATCH` | `/alerts/{alert_id}/status` | Update status (`OPEN`, `INVESTIGATING`, `RESOLVED`) |
 | `POST` | `/alerts/{alert_id}/notes` | Append analyst note (`201 Created`; moves `OPEN` alert to `INVESTIGATING`) |
@@ -366,15 +369,19 @@ All 22 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/ba
 </details>
 
 <details>
-<summary><strong>Reports &amp; Settings (5 endpoints)</strong></summary>
+<summary><strong>Reports, Settings, Audit &amp; Blocklist (9 endpoints)</strong></summary>
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/reports/alerts` | Alerts summary JSON or downloadable CSV (`?format=csv`, filters: `severity`, `status`) |
 | `GET` | `/reports/events` | Events summary JSON or downloadable CSV (`?format=csv`, filters: `ip_address`, `status`, `limit`) |
-| `GET` | `/settings/config` | Current detection thresholds, engine status, and database mode |
-| `POST` | `/settings/config` | Update brute-force and credential-stuffing thresholds and time windows |
-| `GET` | `/settings/status` | Database connectivity status, dialect, and row counts |
+| `GET` | `/settings/config` | Persisted detection thresholds, engine status, and database mode |
+| `POST` | `/settings/config` | Persist brute-force, credential-stuffing, and high-rate thresholds |
+| `GET` | `/settings/status` | Database connectivity status, dialect, and row counts (incl. blocked IPs &amp; audit events) |
+| `GET` | `/settings/audit` | Retrieve SOC audit trail events with `search`, `limit`, and `offset` |
+| `GET` | `/blocklist` | List all quarantined / blocked IP addresses |
+| `POST` | `/blocklist` | Block an IPv4/IPv6 address with reason (`201 Created`) |
+| `DELETE` | `/blocklist/{ip_address}` | Remove an IP address from the containment blocklist |
 
 </details>
 
@@ -388,7 +395,9 @@ All 22 endpoints are exposed by [`backend/app/main.py`](CyberThreat-Detection/ba
   "brute_force_threshold": 5,
   "brute_force_window_minutes": 5,
   "credential_stuffing_users": 3,
-  "credential_stuffing_window_minutes": 10
+  "credential_stuffing_window_minutes": 10,
+  "high_rate_threshold": 15,
+  "high_rate_window_seconds": 60
 }
 ```
 

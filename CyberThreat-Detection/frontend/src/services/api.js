@@ -44,6 +44,7 @@ export const api = {
   getSecurityLogs: (params) => apiClient.get('/logs', { params }),
   getSecurityLogById: (id) => apiClient.get(`/logs/${id}`),
   getLogFiles: () => apiClient.get('/logs/files/list'),
+  deleteLogFile: (fileId) => apiClient.delete(`/logs/files/${fileId}`),
 
   // Detection
   runDetection: (fileId = null) => {
@@ -56,16 +57,26 @@ export const api = {
   getAlerts: (params) => apiClient.get('/alerts', { params }),
   getAlertById: (id) => apiClient.get(`/alerts/${id}`),
   updateAlertStatus: (id, status) => apiClient.patch(`/alerts/${id}/status`, { status }),
+  bulkUpdateAlertStatus: (alertIds, status) =>
+    apiClient.post('/alerts/bulk-status', { alert_ids: alertIds, status }),
   addAlertNote: (id, note) => apiClient.post(`/alerts/${id}/notes`, { note }),
 
   // Reports
   getAlertsReport: (params) => apiClient.get('/reports/alerts', { params }),
   getEventsReport: (params) => apiClient.get('/reports/events', { params }),
   
-  // Settings
+  // Settings & Audit Trail
   getConfig: () => apiClient.get('/settings/config'),
   updateConfig: (payload) => apiClient.post('/settings/config', payload),
   getSystemStatus: () => apiClient.get('/settings/status'),
+  getAuditLogs: (params) => apiClient.get('/settings/audit', { params }),
+
+  // Containment / IP Blocklist
+  getBlockedIPs: () => apiClient.get('/blocklist'),
+  blockIP: (ipAddress, reason = 'Quarantined by SOC analyst') =>
+    apiClient.post('/blocklist', { ip_address: ipAddress, reason }),
+  unblockIP: (ipAddress) =>
+    apiClient.delete(`/blocklist/${encodeURIComponent(ipAddress)}`),
 
   // Direct CSV Export URLs
   getAlertsExportUrl: (params = {}) => {

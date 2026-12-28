@@ -12,7 +12,8 @@ import {
   Flame,
   Users,
   ShieldCheck,
-  Zap
+  Zap,
+  Trash2
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import GlassButton from '../components/GlassButton';
@@ -40,11 +41,33 @@ export const SecurityLogs = () => {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterEventType, setFilterEventType] = useState('');
   const [pageOffset, setPageOffset] = useState(0);
+  const [logFiles, setLogFiles] = useState([]);
   const pageSize = 15;
 
   useEffect(() => {
     fetchLogs();
+    fetchLogFiles();
   }, [searchIP, searchUser, filterStatus, filterEventType, pageOffset]);
+
+  const fetchLogFiles = async () => {
+    try {
+      const res = await api.getLogFiles();
+      setLogFiles(res.data || []);
+    } catch {
+      // Ignore if backend unavailable
+    }
+  };
+
+  const handleDeleteFile = async (fileId, filename) => {
+    try {
+      await api.deleteLogFile(fileId);
+      success(`Deleted '${filename}' and cascaded its events.`);
+      fetchLogFiles();
+      fetchLogs();
+    } catch {
+      error(`Failed to delete '${filename}'.`);
+    }
+  };
 
   const fetchLogs = async () => {
     try {
@@ -116,6 +139,7 @@ export const SecurityLogs = () => {
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       fetchLogs(); // refresh table
+      fetchLogFiles();
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to upload and parse security log file.';
       error(msg);
@@ -195,6 +219,7 @@ export const SecurityLogs = () => {
       setUploadResult(res.data);
       success(`Scenario "${scenarioType}" injected: ${res.data.total_valid_records} events ingested!`);
       fetchLogs();
+      fetchLogFiles();
     } catch (err) {
       error('Failed to inject attack scenario.');
     } finally {
@@ -268,7 +293,7 @@ export const SecurityLogs = () => {
           Security Log Ingestion
         </h1>
         <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Upload, parse, validate, and index telemetry records into PostgreSQL.
+          Upload, parse, validate, and index telemetry records into the active database.
         </p>
       </div>
 
@@ -525,6 +550,69 @@ export const SecurityLogs = () => {
           </button>
         </div>
       </div>
+
+      {/* Uploaded Log Files History & Management */}
+      <GlassCard solid style={{ padding: '22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>
+            Uploaded Log Files ({logFiles.length})
+          </h3>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            Deleting a file cascades removal of its indexed events
+          </span>
+        </div>
+
+        {logFiles.length === 0 ? (
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '8px 0' }}>
+            No log files uploaded yet.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '10px' }}>
+            {logFiles.map((f) => (
+              <div
+                key={f.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid var(--glass-border)',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {f.filename}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                    {f.total_events} valid · {f.invalid_events} invalid · {new Date(f.uploaded_at).toLocaleString()}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteFile(f.id, f.filename)}
+                  title={`Delete ${f.filename}`}
+                  aria-label={`Delete ${f.filename}`}
+                  style={{
+                    background: 'rgba(255, 77, 103, 0.12)',
+                    border: '1px solid rgba(255, 77, 103, 0.35)',
+                    color: 'var(--threat-critical)',
+                    borderRadius: '8px',
+                    padding: '6px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </GlassCard>
 
       {/* Security Events Search & Table */}
       <GlassCard solid style={{ padding: '24px' }}>

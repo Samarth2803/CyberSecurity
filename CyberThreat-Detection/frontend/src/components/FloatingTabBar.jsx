@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   SearchCode,
   FileBarChart,
+  ScrollText,
   Settings
 } from 'lucide-react';
 
@@ -18,6 +19,7 @@ export const FloatingTabBar = ({ alertCounts = {} }) => {
     { path: '/alerts', label: 'Alerts', icon: AlertTriangle, badge: alertCounts.total_alerts },
     { path: '/investigations', label: 'Investigate', icon: SearchCode },
     { path: '/reports', label: 'Reports', icon: FileBarChart },
+    { path: '/audit', label: 'Audit', icon: ScrollText },
     { path: '/settings', label: 'Settings', icon: Settings },
   ];
 

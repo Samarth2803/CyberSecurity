@@ -64,3 +64,24 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     action VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS detection_configs (
+    id SERIAL PRIMARY KEY,
+    brute_force_threshold INTEGER DEFAULT 5 NOT NULL,
+    brute_force_window_minutes INTEGER DEFAULT 5 NOT NULL,
+    credential_stuffing_users INTEGER DEFAULT 3 NOT NULL,
+    credential_stuffing_window_minutes INTEGER DEFAULT 10 NOT NULL,
+    high_rate_threshold INTEGER DEFAULT 15 NOT NULL,
+    high_rate_window_seconds INTEGER DEFAULT 60 NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS blocked_ips (
+    id SERIAL PRIMARY KEY,
+    ip_address VARCHAR(45) UNIQUE NOT NULL,
+    reason TEXT DEFAULT 'Quarantined by SOC analyst' NOT NULL,
+    blocked_by VARCHAR(100) DEFAULT 'Security Analyst' NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_blocked_ips_ip ON blocked_ips(ip_address);

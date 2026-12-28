@@ -84,3 +84,26 @@ class AuditLog(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="audit_logs")
+
+
+class DetectionConfig(Base):
+    __tablename__ = "detection_configs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    brute_force_threshold = Column(Integer, default=5, nullable=False)
+    brute_force_window_minutes = Column(Integer, default=5, nullable=False)
+    credential_stuffing_users = Column(Integer, default=3, nullable=False)
+    credential_stuffing_window_minutes = Column(Integer, default=10, nullable=False)
+    high_rate_threshold = Column(Integer, default=15, nullable=False)
+    high_rate_window_seconds = Column(Integer, default=60, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class BlockedIP(Base):
+    __tablename__ = "blocked_ips"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ip_address = Column(String(45), unique=True, index=True, nullable=False)
+    reason = Column(Text, default="Quarantined by SOC analyst", nullable=False)
+    blocked_by = Column(String(100), default="Security Analyst", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

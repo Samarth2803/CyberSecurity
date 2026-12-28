@@ -21,6 +21,45 @@ class ThreatDetector:
     HIGH_RATE_WINDOW_SECONDS: int = 60
 
     @classmethod
+    def apply_config(cls, config_obj: Any) -> None:
+        """Apply a persisted DetectionConfig row onto the runtime engine."""
+        cls.BRUTE_FORCE_THRESHOLD = int(config_obj.brute_force_threshold)
+        cls.BRUTE_FORCE_WINDOW_MINUTES = int(config_obj.brute_force_window_minutes)
+        cls.CREDENTIAL_STUFFING_USERS = int(config_obj.credential_stuffing_users)
+        cls.CREDENTIAL_STUFFING_WINDOW_MINUTES = int(config_obj.credential_stuffing_window_minutes)
+        cls.HIGH_RATE_THRESHOLD = int(config_obj.high_rate_threshold)
+        cls.HIGH_RATE_WINDOW_SECONDS = int(config_obj.high_rate_window_seconds)
+
+    @classmethod
+    def calculate_ip_risk_score(
+        cls,
+        failed_count: int,
+        total_count: int,
+        distinct_users: int,
+        alert_severities: List[str],
+        is_blocked: bool = False,
+    ) -> int:
+        """
+        Compute a transparent, deterministic IP risk score (0–100):
+        - Failure ratio / volume: up to 35 pts
+        - Distinct targeted accounts: up to 20 pts
+        - Triggered alert severities (CRITICAL=30, HIGH=25, MEDIUM=15, LOW=8): up to 45 pts
+        - Active containment block bonus: +10 pts (capped at 100)
+        """
+        score = 0
+        if total_count > 0:
+            score += min(20, int((failed_count / total_count) * 20))
+        score += min(15, failed_count * 3)
+        if distinct_users >= 2:
+            score += min(20, distinct_users * 5)
+        severity_weights = {"CRITICAL": 30, "HIGH": 25, "MEDIUM": 15, "LOW": 8}
+        sev_pts = sum(severity_weights.get(s.upper(), 5) for s in alert_severities)
+        score += min(45, sev_pts)
+        if is_blocked:
+            score += 10
+        return min(100, max(0, score))
+
+    @classmethod
     def detect_threats(
         cls,
         db: Session,
@@ -167,19 +206,20 @@ class ThreatDetector:
     @classmethod
     def _detect_credential_stuffing(cls, ip: str, logs: List[SecurityLog]) -> List[Dict[str, Any]]:
         """
-        Condition: >= 3 distinct usernames attempted from same IP within a 10-minute window.
+        Condition: >= CREDENTIAL_STUFFING_USERS distinct usernames attempted from same IP
+        within CREDENTIAL_STUFFING_WINDOW_MINUTES.
         Severity: MEDIUM
         """
         alerts = []
         login_logs = [l for l in logs if l.event_type == "LOGIN"]
         n = len(login_logs)
-        if n < 3:
+        if n < cls.CREDENTIAL_STUFFING_USERS:
             return alerts
 
         i = 0
         while i < n:
             window_start = login_logs[i].timestamp
-            window_end = window_start + timedelta(minutes=10)
+            window_end = window_start + timedelta(minutes=cls.CREDENTIAL_STUFFING_WINDOW_MINUTES)
             
             window_events = []
             j = i
@@ -188,7 +228,7 @@ class ThreatDetector:
                 j += 1
 
             distinct_users = list({e.username for e in window_events})
-            if len(distinct_users) >= 3:
+            if len(distinct_users) >= cls.CREDENTIAL_STUFFING_USERS:
                 failed_count = sum(1 for e in window_events if e.status == "FAILED")
                 first_ts = window_events[0].timestamp.strftime("%Y-%m-%d %H:%M:%S")
                 last_ts = window_events[-1].timestamp.strftime("%Y-%m-%d %H:%M:%S")
@@ -196,7 +236,8 @@ class ThreatDetector:
                 desc = (
                     f"WARNING: Potential Credential Stuffing / User Enumeration detected. "
                     f"Source IP {ip} attempted logins using {len(distinct_users)} different usernames "
-                    f"({', '.join(distinct_users)}) between {first_ts} and {last_ts}. "
+                    f"({', '.join(distinct_users)}) between {first_ts} and {last_ts} "
+                    f"(window: {cls.CREDENTIAL_STUFFING_WINDOW_MINUTES} min, threshold: >= {cls.CREDENTIAL_STUFFING_USERS}). "
                     f"Total attempts: {len(window_events)}, Failed: {failed_count}."
                 )
 
@@ -239,7 +280,7 @@ class ThreatDetector:
                 window_events.append(failed_logs[j])
                 j += 1
 
-            if 3 <= len(window_events) < 5:
+            if 3 <= len(window_events) < cls.BRUTE_FORCE_THRESHOLD:
                 users = list({e.username for e in window_events})
                 first_ts = window_events[0].timestamp.strftime("%Y-%m-%d %H:%M:%S")
                 last_ts = window_events[-1].timestamp.strftime("%Y-%m-%d %H:%M:%S")
@@ -269,18 +310,18 @@ class ThreatDetector:
     @classmethod
     def _detect_high_rate(cls, ip: str, logs: List[SecurityLog]) -> List[Dict[str, Any]]:
         """
-        Condition: > 15 events in 1 minute.
+        Condition: > HIGH_RATE_THRESHOLD events within HIGH_RATE_WINDOW_SECONDS.
         Severity: LOW
         """
         alerts = []
         n = len(logs)
-        if n < 15:
+        if n <= cls.HIGH_RATE_THRESHOLD:
             return alerts
 
         i = 0
         while i < n:
             window_start = logs[i].timestamp
-            window_end = window_start + timedelta(minutes=1)
+            window_end = window_start + timedelta(seconds=cls.HIGH_RATE_WINDOW_SECONDS)
             
             window_events = []
             j = i
@@ -288,12 +329,12 @@ class ThreatDetector:
                 window_events.append(logs[j])
                 j += 1
 
-            if len(window_events) > 15:
+            if len(window_events) > cls.HIGH_RATE_THRESHOLD:
                 failed_count = sum(1 for e in window_events if e.status == "FAILED")
                 desc = (
                     f"NOTICE: Unusually frequent request rate detected. Source IP {ip} "
-                    f"generated {len(window_events)} security events within 60 seconds. "
-                    f"Potential automated script, scanner or DoS probe."
+                    f"generated {len(window_events)} security events within {cls.HIGH_RATE_WINDOW_SECONDS} seconds "
+                    f"(threshold: > {cls.HIGH_RATE_THRESHOLD}). Potential automated script, scanner or DoS probe."
                 )
 
                 alerts.append({

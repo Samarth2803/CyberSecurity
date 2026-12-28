@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   SearchCode,
   FileBarChart,
+  ScrollText,
   Settings,
   Play,
   Download,
@@ -64,6 +65,7 @@ export const CommandPalette = ({
       { id: 'nav-alerts', group: 'Navigate', label: 'Alerts Triage Queue', hint: '/alerts', icon: AlertTriangle, action: () => navigate('/alerts') },
       { id: 'nav-investigations', group: 'Navigate', label: 'IP Investigations', hint: '/investigations', icon: SearchCode, action: () => navigate('/investigations') },
       { id: 'nav-reports', group: 'Navigate', label: 'Reports & CSV Exports', hint: '/reports', icon: FileBarChart, action: () => navigate('/reports') },
+      { id: 'nav-audit', group: 'Navigate', label: 'Audit Trail & IP Blocklist', hint: '/audit', icon: ScrollText, action: () => navigate('/audit') },
       { id: 'nav-settings', group: 'Navigate', label: 'System & Threshold Settings', hint: '/settings', icon: Settings, action: () => navigate('/settings') },
     ];
 

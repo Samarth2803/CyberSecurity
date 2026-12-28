@@ -116,7 +116,7 @@
       <!-- Card 1: API Endpoints -->
       <rect x="0" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
       <text x="18" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-            font-size="26" font-weight="800" fill="#69C8FF">22</text>
+            font-size="26" font-weight="800" fill="#69C8FF">28</text>
       <text x="18" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
             font-size="12" font-weight="500" fill="#9BAAC2">REST API Endpoints</text>
 
@@ -130,14 +130,14 @@
       <!-- Card 3: DB Tables -->
       <rect x="380" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
       <text x="398" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-            font-size="26" font-weight="800" fill="#4ADE80">6</text>
+            font-size="26" font-weight="800" fill="#4ADE80">8</text>
       <text x="398" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
             font-size="12" font-weight="500" fill="#9BAAC2">Database Tables</text>
 
       <!-- Card 4: SOC Views -->
       <rect x="570" y="0" width="174" height="72" rx="14" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
       <text x="588" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-            font-size="26" font-weight="800" fill="#FFCA65">7</text>
+            font-size="26" font-weight="800" fill="#FFCA65">8</text>
       <text x="588" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
             font-size="12" font-weight="500" fill="#9BAAC2">SOC Dashboard Views</text>
     </g>

@@ -21,7 +21,7 @@ import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 export const ThreatDetection = () => {
-  const { refreshSummary } = useOutletContext();
+  const { dashboardData, refreshSummary } = useOutletContext();
   const navigate = useNavigate();
   const { success, error } = useToast();
 
@@ -220,48 +220,38 @@ export const ThreatDetection = () => {
             <div className="radar-sweep-cone" />
             <div className="radar-sweep-beam" />
 
-            {/* Threat Blips */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '32%',
-                left: '68%',
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                background: 'var(--threat-critical)',
-                boxShadow: '0 0 10px var(--threat-critical)',
-                animation: 'pulseGlow 1.8s infinite'
-              }}
-              title="Target: 192.168.1.10 (Brute-Force Vector)"
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: '65%',
-                left: '30%',
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                background: 'var(--threat-high)',
-                boxShadow: '0 0 8px var(--threat-high)',
-                animation: 'pulseGlow 2.3s infinite'
-              }}
-              title="Target: 198.51.100.42 (Multiple User Access)"
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: '42%',
-                left: '25%',
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                background: 'var(--accent-primary)',
-                boxShadow: '0 0 8px var(--accent-primary)'
-              }}
-              title="Target: 10.0.0.99 (Frequent Requests)"
-            />
+            {/* Dynamic Threat Blips bound to live suspicious IPs */}
+            {(dashboardData?.top_suspicious_ips || []).slice(0, 3).map((ip, idx) => {
+              const positions = [
+                { top: '30%', left: '66%', color: 'var(--threat-critical)', size: 11 },
+                { top: '65%', left: '30%', color: 'var(--threat-high)', size: 9 },
+                { top: '40%', left: '24%', color: 'var(--accent-primary)', size: 8 },
+              ];
+              const p = positions[idx];
+              return (
+                <button
+                  key={ip.ip_address}
+                  type="button"
+                  onClick={() => navigate(`/investigations?ip=${encodeURIComponent(ip.ip_address)}`)}
+                  title={`${ip.ip_address} · Risk ${ip.risk_score || 0}/100 (${ip.failed_count} failed)`}
+                  aria-label={`Inspect ${ip.ip_address}`}
+                  style={{
+                    position: 'absolute',
+                    top: p.top,
+                    left: p.left,
+                    width: `${p.size}px`,
+                    height: `${p.size}px`,
+                    borderRadius: '50%',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    background: p.color,
+                    boxShadow: `0 0 12px ${p.color}`,
+                    animation: 'pulseGlow 1.9s infinite'
+                  }}
+                />
+              );
+            })}
 
             {/* Center Anchor */}
             <div
@@ -304,30 +294,30 @@ export const ThreatDetection = () => {
             }}
           >
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--glass-border)' }}>
-              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>TIME WINDOW</span>
+              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>BRUTE-FORCE WINDOW</span>
               <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '2px' }}>
-                300 Seconds
+                {(overviewData?.thresholds?.brute_force_window_minutes || 5) * 60} Seconds
               </div>
             </div>
 
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--glass-border)' }}>
               <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>BRUTE-FORCE CUTOFF</span>
               <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--threat-critical)', marginTop: '2px' }}>
-                ≥ 5 Failures
+                ≥ {overviewData?.thresholds?.brute_force_threshold || 5} Failures
               </div>
             </div>
 
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--glass-border)' }}>
-              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>DEDUPLICATION</span>
-              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--threat-low)', marginTop: '2px' }}>
-                Active Batch
+              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>STUFFING CUTOFF</span>
+              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--threat-medium)', marginTop: '2px' }}>
+                ≥ {overviewData?.thresholds?.credential_stuffing_users || 3} Users
               </div>
             </div>
 
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--glass-border)' }}>
-              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>INGESTION PIPELINE</span>
+              <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>HIGH-RATE CUTOFF</span>
               <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--accent-primary)', marginTop: '2px' }}>
-                PostgreSQL/SQLite
+                &gt; {overviewData?.thresholds?.high_rate_threshold || 15} / {overviewData?.thresholds?.high_rate_window_seconds || 60}s
               </div>
             </div>
           </div>

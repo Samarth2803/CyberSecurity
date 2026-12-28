@@ -125,6 +125,27 @@ def get_log_files(db: Session = Depends(get_db)):
     """List uploaded log files."""
     return db.query(LogFile).order_by(LogFile.uploaded_at.desc()).all()
 
+@router.delete("/files/{file_id}")
+def delete_log_file(
+    file_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user)
+):
+    """Delete an uploaded log file and cascade-remove its indexed security events."""
+    log_file = db.query(LogFile).filter(LogFile.id == file_id).first()
+    if not log_file:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Log file not found")
+
+    filename = log_file.filename
+    event_count = log_file.total_events
+    db.delete(log_file)
+    db.add(AuditLog(
+        user_id=current_user.id if current_user else None,
+        action=f"Deleted log file '{filename}' (#{file_id}, {event_count} events cascaded)"
+    ))
+    db.commit()
+    return {"message": f"Deleted '{filename}' and cascaded {event_count} event(s).", "file_id": file_id}
+
 @router.get("/{log_id}", response_model=SecurityLogOut)
 def get_security_log_by_id(log_id: int, db: Session = Depends(get_db)):
     """Retrieve details for a single security log event."""

@@ -1,17 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, Mail, Lock, User, Eye, EyeOff, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShieldAlert, Mail, Lock, User, Eye, EyeOff, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import GlassButton from '../components/GlassButton';
 import { useAuth } from '../context/AuthContext';
 
+const REMEMBERED_EMAIL_KEY = 'cyberglass_remembered_email';
+
 export const Login = () => {
-  const { login, register, loading } = useAuth();
+  const { login, register, loading, sessionNotice } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [rememberEmail, setRememberEmail] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(REMEMBERED_EMAIL_KEY));
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     try {
@@ -26,7 +41,7 @@ export const Login = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
       setErrorMsg('Please enter your email and password.');
       return;
@@ -44,6 +59,12 @@ export const Login = () => {
       const res = await register(name.trim(), cleanEmail, password);
       if (!res.success) setErrorMsg(res.message);
     } else {
+      try {
+        if (rememberEmail) localStorage.setItem(REMEMBERED_EMAIL_KEY, cleanEmail);
+        else localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      } catch {
+        // Continue without persistence when browser storage is unavailable.
+      }
       const res = await login(cleanEmail, password);
       if (!res.success) setErrorMsg(res.message);
     }
@@ -171,6 +192,27 @@ export const Login = () => {
             </div>
           )}
 
+          {!errorMsg && sessionNotice && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 12px',
+                borderRadius: '12px',
+                background: 'var(--threat-medium-bg)',
+                border: '1px solid var(--threat-medium-border)',
+                color: 'var(--threat-medium)',
+                fontSize: '0.8rem',
+                marginBottom: '16px',
+              }}
+            >
+              <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
+              <span>{sessionNotice}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             {mode === 'register' && (
               <div>
@@ -184,6 +226,7 @@ export const Login = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Alex Morgan"
+                    disabled={loading}
                     required
                     className="glass-input"
                     style={{ width: '100%', paddingLeft: '36px' }}
@@ -204,6 +247,7 @@ export const Login = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="analyst@example.com"
                   autoComplete="email"
+                  disabled={loading}
                   required
                   className="glass-input"
                   style={{ width: '100%', paddingLeft: '36px' }}
@@ -223,6 +267,7 @@ export const Login = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'register' ? 'Minimum 6 characters' : 'Enter password'}
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  disabled={loading}
                   required
                   className="glass-input"
                   style={{ width: '100%', paddingLeft: '36px', paddingRight: '38px' }}
@@ -248,10 +293,34 @@ export const Login = () => {
               </div>
             </div>
 
+            {mode === 'login' && (
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  width: 'fit-content',
+                  fontSize: '0.78rem',
+                  color: 'var(--text-secondary)',
+                  cursor: loading ? 'wait' : 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberEmail}
+                  onChange={(e) => setRememberEmail(e.target.checked)}
+                  disabled={loading}
+                  style={{ accentColor: 'var(--accent-primary)' }}
+                />
+                Remember email on this device
+              </label>
+            )}
+
             <GlassButton
               variant="primary"
               type="submit"
               loading={loading}
+              disabled={loading}
               icon={ArrowRight}
               style={{ width: '100%', marginTop: '6px', padding: '12px' }}
             >

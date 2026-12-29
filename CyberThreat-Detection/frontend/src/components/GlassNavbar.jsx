@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Play, Clock, Search, Palette, ArrowRight, RefreshCw, LogOut } from 'lucide-react';
+import { Bell, Play, Clock, Search, Palette, ArrowRight, RefreshCw, LogOut, Wifi, WifiOff } from 'lucide-react';
 import GlassButton from './GlassButton';
 import { GlassSeverityBadge } from './GlassBadge';
 import { useAuth } from '../context/AuthContext';
@@ -14,7 +14,10 @@ export const GlassNavbar = ({
   recentAlerts = [],
   lastSynced = null,
   theme = 'midnight',
-  onToggleTheme
+  onToggleTheme,
+  syncing = false,
+  syncError = '',
+  isOnline = true
 }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -139,6 +142,24 @@ export const GlassNavbar = ({
           />
           <Clock size={12} color="var(--accent-primary)" />
           <span>{time}</span>
+        </div>
+
+        <div
+          className="desktop-only"
+          title={syncError || (lastSynced ? `Last synced ${lastSynced.toLocaleTimeString()}` : 'Telemetry sync pending')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            color: !isOnline || syncError ? 'var(--threat-high)' : 'var(--threat-low)',
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            letterSpacing: '0.02em',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {isOnline && !syncError ? <Wifi size={14} /> : <WifiOff size={14} />}
+          {syncing ? 'SYNCING' : isOnline ? (syncError ? 'DEGRADED' : 'LIVE') : 'OFFLINE'}
         </div>
       </div>
 

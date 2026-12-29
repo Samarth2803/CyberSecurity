@@ -12,6 +12,9 @@ export const MainLayout = () => {
   const location = useLocation();
   const [dashboardData, setDashboardData] = useState(null);
   const [lastSynced, setLastSynced] = useState(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState('');
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [commandOpen, setCommandOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
@@ -35,13 +38,28 @@ export const MainLayout = () => {
   }, []);
 
   const fetchSummary = useCallback(async () => {
+    setSyncing(true);
     try {
       const res = await api.getDashboardSummary();
       setDashboardData(res.data);
       setLastSynced(new Date());
-    } catch {
-      // Backend not yet populated or offline
+      setSyncError('');
+    } catch (err) {
+      setSyncError(err.response?.status === 401 ? 'Session authentication required.' : 'Live telemetry is temporarily unavailable.');
+    } finally {
+      setSyncing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   useEffect(() => {
@@ -100,6 +118,9 @@ export const MainLayout = () => {
           lastSynced={lastSynced}
           theme={theme}
           onToggleTheme={toggleTheme}
+          syncing={syncing}
+          syncError={syncError}
+          isOnline={isOnline}
         />
 
         <main
@@ -115,6 +136,7 @@ export const MainLayout = () => {
               setTheme,
               toggleTheme,
               openCommandPalette: () => setCommandOpen(true),
+              syncStatus: { syncing, syncError, lastSynced, isOnline },
             }}
           />
         </main>

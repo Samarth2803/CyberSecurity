@@ -31,6 +31,8 @@ export const ToastProvider = ({ children }) => {
       {children}
       {/* Toast Notification Container */}
       <div
+        aria-live="polite"
+        aria-atomic="false"
         style={{
           position: 'fixed',
           top: '24px',
@@ -83,6 +85,7 @@ export const ToastProvider = ({ children }) => {
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
+                aria-label="Dismiss notification"
                 style={{
                   background: 'none',
                   border: 'none',

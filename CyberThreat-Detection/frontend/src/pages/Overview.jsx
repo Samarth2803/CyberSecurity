@@ -10,7 +10,8 @@ import {
   ExternalLink,
   Flame,
   User,
-  Clock
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 import {
   AreaChart,
@@ -40,8 +41,9 @@ const SEVERITY_COLORS = {
 };
 
 export const Overview = () => {
-  const { dashboardData, refreshSummary } = useOutletContext();
+  const { dashboardData, refreshSummary, syncStatus = {} } = useOutletContext();
   const navigate = useNavigate();
+  const { syncing = false, syncError = '', lastSynced = null, isOnline = true } = syncStatus;
 
   const [loading, setLoading] = useState(!dashboardData);
   const [activityData, setActivityData] = useState([]);
@@ -163,12 +165,13 @@ export const Overview = () => {
           <GlassButton
             variant="secondary"
             icon={Activity}
+            loading={syncing}
             onClick={() => {
               loadOverviewTelemetry();
               refreshSummary();
             }}
           >
-            Refresh Data
+            {syncing ? 'Syncing Telemetry' : 'Refresh Data'}
           </GlassButton>
           <GlassButton
             variant="primary"
@@ -177,6 +180,30 @@ export const Overview = () => {
             Threat Analysis Center
           </GlassButton>
         </div>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          padding: '9px 14px',
+          borderRadius: '12px',
+          background: syncError || !isOnline ? 'var(--threat-high-bg)' : 'rgba(255,255,255,0.035)',
+          border: `1px solid ${syncError || !isOnline ? 'var(--threat-high-border)' : 'var(--glass-border)'}`,
+          color: syncError || !isOnline ? 'var(--threat-high)' : 'var(--text-secondary)',
+          fontSize: '0.75rem',
+        }}
+      >
+        <span>
+          {!isOnline
+            ? 'Browser is offline. Cached telemetry remains visible.'
+            : syncError
+            ? syncError
+            : `Telemetry operational${lastSynced ? ` • updated ${lastSynced.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}`}
+        </span>
+        {syncing && <RefreshCw size={14} className="spin-icon" />}
       </div>
 
       {/* Dynamic DEFCON / SOC Posture Banner */}

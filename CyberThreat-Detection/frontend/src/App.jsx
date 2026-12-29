@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -16,6 +16,43 @@ import Investigations from './pages/Investigations';
 import Reports from './pages/Reports';
 import AuditLog from './pages/AuditLog';
 import Settings from './pages/Settings';
+
+class SystemErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('CYBERGLASS runtime failure:', error, info);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', background: 'var(--bg-core)' }}>
+        <div className="glass-panel" style={{ maxWidth: '520px', padding: '32px', textAlign: 'center' }}>
+          <h1 style={{ color: 'var(--text-main)', marginBottom: '10px' }}>SOC Console interrupted</h1>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '22px', lineHeight: 1.6 }}>
+            The interface encountered an unexpected issue. Reload to restore the secure session.
+          </p>
+          <button
+            type="button"
+            className="glass-btn glass-btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            Reload SOC Console
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
 
 const ProtectedApp = () => {
   const { isAuthenticated, initializing } = useAuth();
@@ -52,13 +89,15 @@ const ProtectedApp = () => {
 
 function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <BrowserRouter>
-          <ProtectedApp />
-        </BrowserRouter>
-      </ToastProvider>
-    </AuthProvider>
+    <SystemErrorBoundary>
+      <AuthProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <ProtectedApp />
+          </BrowserRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </SystemErrorBoundary>
   );
 }
 
